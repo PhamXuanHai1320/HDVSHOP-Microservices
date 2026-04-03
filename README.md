@@ -9,8 +9,8 @@ This repository is a **starter template** for building a microservices-based sys
 ## 👥 Team Members
 
 | Name | Student ID | Role | Contribution |
-|------|------------|------|-------------|
-| ...  | ...        | ...  | ...         |
+| ---- | ---------- | ---- | ------------ |
+| ...  | ...        | ...  | ...          |
 
 ---
 
@@ -28,8 +28,8 @@ microservices-assignment-starter/
 │   ├── architecture.md             # Architecture overview & diagrams
 │   ├── asset/                      # Images, diagrams, visual assets
 │   └── api-specs/                  # OpenAPI 3.0 specifications
-│       ├── service-a.yaml
-│       └── service-b.yaml
+│       ├── gateway.yaml
+│       └── user-service.yaml
 │
 ├── frontend/                       # 🖥️ Frontend application
 │   ├── Dockerfile
@@ -42,11 +42,7 @@ microservices-assignment-starter/
 │   └── src/
 │
 ├── services/                       # ⚙️ Backend microservices
-│   ├── service-a/
-│   │   ├── Dockerfile
-│   │   ├── readme.md
-│   │   └── src/
-│   └── service-b/
+│   └── user-service/
 │       ├── Dockerfile
 │       ├── readme.md
 │       └── src/
@@ -97,8 +93,7 @@ docker compose up --build
 
 # 4. Verify services are running
 curl http://localhost:8080   # Gateway
-curl http://localhost:5001   # Service A
-curl http://localhost:5002   # Service B
+curl http://localhost:5001   # User Service
 curl http://localhost:3000   # Frontend
 ```
 
@@ -121,10 +116,8 @@ make clean     # Remove everything
 graph LR
     U[User] --> FE[Frontend :3000]
     FE --> GW[API Gateway :8080]
-    GW --> SA[Service A :5001]
-    GW --> SB[Service B :5002]
-    SA --> DB1[(Database A)]
-    SB --> DB2[(Database B)]
+    GW --> US[User Service :5001]
+    US --> DB[(User Database)]
 ```
 
 - **Frontend** → User interface, communicates only with the Gateway
@@ -140,12 +133,12 @@ graph LR
 
 This repo is pre-configured for **AI-powered development**. Each AI tool auto-loads its instruction file:
 
-| Tool | Config File |
-|------|-------------|
+| Tool           | Config File                       |
+| -------------- | --------------------------------- |
 | GitHub Copilot | `.github/copilot-instructions.md` |
-| Cursor | `.cursorrules` |
-| Claude Code | `CLAUDE.md` |
-| Windsurf | `.windsurfrules` |
+| Cursor         | `.cursorrules`                    |
+| Claude Code    | `CLAUDE.md`                       |
+| Windsurf       | `.windsurfrules`                  |
 
 All instruction files point to [`.ai/AGENTS.md`](.ai/AGENTS.md) as the single source of truth.
 Ready-to-use prompt templates are in [`.ai/prompts/`](.ai/prompts/).
@@ -157,17 +150,20 @@ Ready-to-use prompt templates are in [`.ai/prompts/`](.ai/prompts/).
 ## 📋 Recommended Workflow
 
 ### Phase 1: Analysis & Design
+
 - [ ] Read and understand this starter template
 - [ ] Choose your business domain and use case
 - [ ] Document analysis in [`docs/analysis-and-design.md`](docs/analysis-and-design.md)
 - [ ] Design system architecture in [`docs/architecture.md`](docs/architecture.md)
 
 ### Phase 2: API Design
+
 - [ ] Define APIs using OpenAPI 3.0 in [`docs/api-specs/`](docs/api-specs/)
 - [ ] Include all endpoints, request/response schemas
 - [ ] Review API design with the team
 
 ### Phase 3: Implementation
+
 - [ ] Choose tech stack for each service (can be different per service!)
 - [ ] Update Dockerfiles for each service
 - [ ] Implement `GET /health` endpoint in every service
@@ -176,6 +172,7 @@ Ready-to-use prompt templates are in [`.ai/prompts/`](.ai/prompts/).
 - [ ] Build frontend UI
 
 ### Phase 4: Testing & Documentation
+
 - [ ] Write unit and integration tests
 - [ ] Verify `docker compose up --build` starts everything
 - [ ] Update service `readme.md` files
@@ -210,8 +207,8 @@ Ready-to-use prompt templates are in [`.ai/prompts/`](.ai/prompts/).
 ## Author
 
 This template was created by **Hung Dang**.
+
 - Email: hungdn@ptit.edu.vn
 - GitHub: [hungdn1701](https://github.com/hungdn1701)
 
 Good luck! 💪🚀
-

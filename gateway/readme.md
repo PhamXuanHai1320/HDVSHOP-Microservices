@@ -2,43 +2,36 @@
 
 ## Overview
 
-The API Gateway serves as the single entry point for all client requests. It routes incoming requests to the appropriate backend microservice.
+The API Gateway is the single entry point for backend APIs and forwards requests to internal services.
 
-## Responsibilities
+## Implemented Features
 
-- **Request routing**: Forward requests to the correct service
-- **Load balancing**: Distribute traffic (if applicable)
-- **Authentication**: Validate tokens/credentials (optional)
-- **Rate limiting**: Protect services from overload (optional)
-- **CORS handling**: Allow frontend cross-origin requests
-- **Request/Response transformation**: Modify headers, paths as needed
+- Reverse proxy using `http-proxy-middleware`
+- JWT authentication via Bearer token
+- Header forwarding to upstream services:
+  - `x-user-id`
+  - `x-user-role`
+- Global rate limit: 200 requests per 15 minutes
+- Request logging with `morgan` in non-production environments
+- Centralized error responses for `401`, `404`, `500`, and upstream `ECONNREFUSED`
 
-## Tech Stack
+## Routes
 
-| Component  | Choice             |
-|------------|--------------------|
-| Approach   | *(e.g., Nginx, Express, FastAPI, Kong, Traefik)* |
+- `GET /health` -> `{"status": "ok"}`
+- `/api/users/*` -> proxied to `http://user-service:5001`
+- `/api/products/*` -> optional proxy if `PRODUCT_SERVICE_URL` is configured
 
-## Routing Table
+## Environment Variables
 
-| External Path        | Target Service | Internal URL                   |
-|----------------------|----------------|--------------------------------|
-| `/api/service-a/*`   | Service A      | `http://service-a:5000/*`      |
-| `/api/service-b/*`   | Service B      | `http://service-b:5000/*`      |
+- `GATEWAY_PORT` (default `8080`)
+- `JWT_SECRET` (required for token verification)
+- `USER_SERVICE_URL` (default `http://user-service:5001`)
+- `PRODUCT_SERVICE_URL` (optional)
 
-## Running
+## Run in Docker
 
 ```bash
-# From project root
-docker compose up gateway --build
+docker compose up --build gateway
 ```
 
-## Configuration
-
-The gateway uses Docker Compose networking. Services are accessible by their
-service names defined in `docker-compose.yml` (e.g., `service-a`, `service-b`).
-
-## Notes
-
-- Use service names (not `localhost`) for upstream URLs inside Docker
-- The gateway exposes port 8080 to the host
+Gateway listens on port `8080` inside container and maps to host via `GATEWAY_PORT`.
