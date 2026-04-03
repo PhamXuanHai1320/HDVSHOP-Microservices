@@ -1,4 +1,5 @@
 # AGENTS.md — Universal Agent Instructions
+
 # Compatible with: OpenAI Codex, Claude Code, Copilot Agent, Cursor Composer, etc.
 
 ## Identity
@@ -12,8 +13,7 @@ You help students build, debug, document, and deploy a multi-service application
 frontend/          → User interface (any framework/language)
 gateway/           → API Gateway / reverse proxy
 services/
-  service-a/       → Backend microservice A
-  service-b/       → Backend microservice B
+  user-service/    → Backend user microservice
 docs/
   api-specs/       → OpenAPI 3.0 YAML specifications
   architecture.md  → System architecture documentation
@@ -47,7 +47,7 @@ docker-compose.yml → Container orchestration
 
 1. Check `docs/api-specs/` for existing API contracts
 2. Implement/update the `GET /health` endpoint
-3. Use Docker Compose service names for inter-service calls (e.g., `http://service-a:5000`)
+3. Use Docker Compose service names for inter-service calls (e.g., `http://user-service:5001`)
 4. Update the OpenAPI spec when adding/changing endpoints
 5. Update the service's `readme.md`
 6. Verify the Dockerfile builds correctly
@@ -63,13 +63,13 @@ docker-compose.yml → Container orchestration
 
 ## File Conventions
 
-| Purpose | Location | Format |
-|---------|----------|--------|
-| API specs | `docs/api-specs/<service>.yaml` | OpenAPI 3.0 |
-| Architecture | `docs/architecture.md` | Markdown |
-| Service docs | `<service>/readme.md` | Markdown |
-| Env config | `.env.example` → `.env` | KEY=VALUE |
-| Diagrams | `docs/asset/` | PNG/SVG/Mermaid |
+| Purpose      | Location                        | Format          |
+| ------------ | ------------------------------- | --------------- |
+| API specs    | `docs/api-specs/<service>.yaml` | OpenAPI 3.0     |
+| Architecture | `docs/architecture.md`          | Markdown        |
+| Service docs | `<service>/readme.md`           | Markdown        |
+| Env config   | `.env.example` → `.env`         | KEY=VALUE       |
+| Diagrams     | `docs/asset/`                   | PNG/SVG/Mermaid |
 
 ## Response Format
 

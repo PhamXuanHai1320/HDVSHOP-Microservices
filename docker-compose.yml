@@ -17,51 +17,40 @@ services:
   gateway:
     build: ./gateway
     ports:
-      - "${GATEWAY_PORT:-8080}:8000"
+      - "${GATEWAY_PORT:-8080}:8080"
+    env_file:
+      - .env
     depends_on:
-      - service-a
-      - service-b
+      - user-service
     networks:
       - app-network
 
-  # ─── Service A ───────────────────────────────────
-  service-a:
-    build: ./services/service-a
+  # ─── User Service ───────────────────────────────
+  user-service:
+    build: ./services/user-service
     ports:
-      - "${SERVICE_A_PORT:-5001}:5000"
+      - "${USER_SERVICE_PORT:-5001}:5001"
     env_file:
       - .env
-    networks:
-      - app-network
-    # healthcheck:
-    #   test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
-    #   interval: 30s
-    #   timeout: 10s
-    #   retries: 3
-
-  # ─── Service B ───────────────────────────────────
-  service-b:
-    build: ./services/service-b
-    ports:
-      - "${SERVICE_B_PORT:-5002}:5000"
-    env_file:
-      - .env
+    depends_on:
+      - db
     networks:
       - app-network
 
   # ─── Shared Infrastructure (uncomment as needed) ─
-  # db:
-  #   image: postgres:16-alpine    # or mysql:8, mongo:7, etc.
-  #   ports:
-  #     - "${DB_PORT:-5432}:5432"
-  #   environment:
-  #     POSTGRES_DB: ${DB_NAME:-mydb}
-  #     POSTGRES_USER: ${DB_USER:-admin}
-  #     POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
-  #   volumes:
-  #     - db-data:/var/lib/postgresql/data
-  #   networks:
-  #     - app-network
+  db:
+    image: postgres:16-alpine
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    environment:
+      POSTGRES_DB: ${DB_NAME:-mydb}
+      POSTGRES_USER: ${DB_USER:-admin}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./services/user-service/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - app-network
 
   # redis:
   #   image: redis:7-alpine
@@ -83,4 +72,5 @@ networks:
     driver: bridge
 
 # volumes:
-#   db-data:
+volumes:
+  db-data:

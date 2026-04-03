@@ -1,7 +1,11 @@
 # CLAUDE.md — Instructions for Claude Code
+
 # Docs: https://docs.anthropic.com/en/docs/claude-code
+
 #
+
 # Full project rules and context: .ai/AGENTS.md
+
 # This file contains a summary for Claude. Edit .ai/AGENTS.md for the source of truth.
 
 ## Project
@@ -21,6 +25,6 @@ Run with: `docker compose up --build`
 
 1. Check `docs/api-specs/` before implementing endpoints
 2. Update OpenAPI specs when adding/modifying endpoints
-3. Use service names for inter-service calls (e.g., `http://service-a:5000`)
+3. Use service names for inter-service calls (e.g., `http://user-service:5001`)
 4. Update the service's `readme.md` when changing behavior
 5. Run `docker compose build` to verify changes
