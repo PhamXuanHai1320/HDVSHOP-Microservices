@@ -1,0 +1,280 @@
+openapi: 3.0.3
+info:
+  title: Product Service API
+  description: API specification for product-service managing products with brand and category references.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:5002
+    description: Local development via direct service port mapping
+  - url: http://localhost:8080/api
+    description: Through API Gateway
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      operationId: healthCheck
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  # ========== PRODUCTS ENDPOINTS ==========
+  /products:
+    get:
+      summary: List all products
+      operationId: listProducts
+      responses:
+        "200":
+          description: List of products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+    post:
+      summary: Create product
+      operationId: createProduct
+      parameters:
+        - $ref: "#/components/parameters/XProductIdHeader"
+        - $ref: "#/components/parameters/XProductRoleHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductCreate"
+      responses:
+        "201":
+          description: Created product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /products/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    get:
+      summary: Get product by id
+      operationId: getProductById
+      responses:
+        "200":
+          description: Product found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      summary: Update product
+      operationId: updateProduct
+      parameters:
+        - $ref: "#/components/parameters/XProductIdHeader"
+        - $ref: "#/components/parameters/XProductRoleHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductUpdate"
+      responses:
+        "200":
+          description: Updated product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      summary: Delete product
+      operationId: deleteProduct
+      parameters:
+        - $ref: "#/components/parameters/XProductIdHeader"
+        - $ref: "#/components/parameters/XProductRoleHeader"
+      responses:
+        "204":
+          description: Product deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+components:
+  parameters:
+    XProductIdHeader:
+      name: x-product-id
+      in: header
+      description: Product user ID
+      schema:
+        type: string
+    XProductRoleHeader:
+      name: x-product-role
+      in: header
+      description: Product user role
+      schema:
+        type: string
+
+  schemas:
+    Product:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Laptop Pro
+        description:
+          type: string
+          example: High-performance laptop with 16GB RAM
+        import_price:
+          type: number
+          format: decimal
+          example: 700.00
+        export_price:
+          type: number
+          format: decimal
+          example: 999.99
+        quantity:
+          type: integer
+          example: 50
+        color:
+          type: string
+          example: Space Gray
+        category_id:
+          type: integer
+          example: 1
+        category_name:
+          type: string
+          example: Electronics
+        brand_id:
+          type: integer
+          example: 2
+        brand_name:
+          type: string
+          example: Apple
+        image_url:
+          type: string
+          example: https://example.com/images/laptop.jpg
+        series:
+          type: string
+          example: MacBook Pro 2024
+        weight:
+          type: string
+          example: 1.5kg
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ProductCreate:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Laptop Pro
+        description:
+          type: string
+          example: High-performance laptop
+        import_price:
+          type: number
+          example: 700.00
+        export_price:
+          type: number
+          example: 999.99
+        quantity:
+          type: integer
+          example: 50
+        color:
+          type: string
+          example: Space Gray
+        category_id:
+          type: integer
+          example: 1
+        brand_id:
+          type: integer
+          example: 2
+        image_url:
+          type: string
+          example: https://example.com/images/laptop.jpg
+        series:
+          type: string
+          example: MacBook Pro 2024
+        weight:
+          type: string
+          example: 1.5kg
+      required:
+        - name
+        - import_price
+        - export_price
+
+    ProductUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        import_price:
+          type: number
+        export_price:
+          type: number
+        quantity:
+          type: integer
+        color:
+          type: string
+        category_id:
+          type: integer
+        brand_id:
+          type: integer
+        image_url:
+          type: string
+        series:
+          type: string
+        weight:
+          type: string
+
+  responses:
+    BadRequest:
+      description: Bad request - validation error
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+              details:
+                type: array
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                example: Product not found

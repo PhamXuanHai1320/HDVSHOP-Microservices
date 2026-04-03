@@ -22,6 +22,7 @@ services:
       - .env
     depends_on:
       - user-service
+      - product-service
     networks:
       - app-network
 
@@ -30,6 +31,18 @@ services:
     build: ./services/user-service
     ports:
       - "${USER_SERVICE_PORT:-5001}:5001"
+    env_file:
+      - .env
+    depends_on:
+      - db
+    networks:
+      - app-network
+
+  # ─── Product Service ────────────────────────────
+  product-service:
+    build: ./services/product-service
+    ports:
+      - "${PRODUCT_SERVICE_PORT:-5002}:5002"
     env_file:
       - .env
     depends_on:
@@ -48,7 +61,8 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
     volumes:
       - db-data:/var/lib/postgresql/data
-      - ./services/user-service/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./services/user-service/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./services/product-service/init.sql:/docker-entrypoint-initdb.d/02-init.sql:ro
     networks:
       - app-network
 
