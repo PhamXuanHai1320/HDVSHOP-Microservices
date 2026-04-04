@@ -2,16 +2,16 @@
 
 ## Overview
 
-This is the frontend module of the microservices system. It provides the user interface and communicates with backend services through the API Gateway.
+This is the React frontend for HDVSHOP, a badminton sports store. It provides three screens: đăng ký, đăng nhập, and home, and all API calls go through the API Gateway.
 
 ## Tech Stack
 
-| Component        | Choice               |
-|------------------|----------------------|
-| Framework        | *(e.g., React, Vue, Angular, Svelte, plain HTML/JS)* |
-| Styling          | *(e.g., CSS, Tailwind, Bootstrap, Material UI)*       |
-| Package Manager  | *(e.g., npm, yarn, pnpm)*                             |
-| Build Tool       | *(e.g., Vite, Webpack, esbuild)*                      |
+| Component       | Choice    |
+| --------------- | --------- |
+| Framework       | React     |
+| Styling         | Plain CSS |
+| Package Manager | npm       |
+| Build Tool      | Vite      |
 
 ## Getting Started
 
@@ -19,10 +19,10 @@ This is the frontend module of the microservices system. It provides the user in
 # From project root
 docker compose up frontend --build
 
-# Or run locally (adapt to your stack)
-cd src/
-# npm install && npm run dev
-# yarn && yarn dev
+# Or run locally
+cd frontend
+npm install
+npm run dev
 ```
 
 ## Project Structure
@@ -30,25 +30,35 @@ cd src/
 ```
 frontend/
 ├── Dockerfile
+├── index.html
+├── nginx.conf
+├── package.json
 ├── readme.md
-└── src/           # Your source code goes here
+├── src/
+│   ├── App.jsx
+│   ├── components/
+│   ├── lib/
+│   ├── main.jsx
+│   ├── pages/
+│   └── styles.css
+└── vite.config.js
 ```
 
 ## Environment Variables
 
-| Variable       | Description                | Default                  |
-|----------------|----------------------------|--------------------------|
-| `API_BASE_URL` | URL of the API Gateway     | `http://localhost:8080`  |
+| Variable            | Description            | Default                 |
+| ------------------- | ---------------------- | ----------------------- |
+| `VITE_API_BASE_URL` | URL of the API Gateway | `http://localhost:8080` |
 
 ## Build for Production
 
 ```bash
-# Example:
-# npm run build
-# yarn build
+cd frontend
+npm run build
 ```
 
 ## Notes
 
-- All API calls should go through the **API Gateway** (`gateway`), not directly to individual services.
-- Configure proxy or API base URL to point to the gateway.
+- All API calls go through the **API Gateway** (`gateway`), not directly to `user-service`.
+- The home page reads the logged-in profile from `GET /api/users/me` and presents HDVSHOP member information.
+- React Router handles `/`, `/login`, and `/register`, with Nginx fallback configured for SPA routing.
