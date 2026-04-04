@@ -4,7 +4,6 @@ const HOLD_EVENT = 'HOLD';      // Giữ stock khi order tạo
 const LOCK_EVENT = 'LOCK';      // Confirm order (locked thực sự)
 const RELEASE_EVENT = 'RELEASE'; // Trả lại stock khi cancel
 
-
 /**
  * Ghi nhận event inventory để tránh duplicate
  */
@@ -28,7 +27,6 @@ const holdProduct = async (orderId, items) => {
   const client = await pool.connect();
 
   try {
-    await initProductSchema();
 
     if (!Number.isInteger(orderId) || orderId <= 0 || !Array.isArray(items) || items.length === 0) {
       throw new Error('order_id and non-empty items are required');
@@ -96,7 +94,6 @@ const lockProduct = async (orderId, items) => {
   const client = await pool.connect();
 
   try {
-    await initProductSchema();
 
     if (!Number.isInteger(orderId) || orderId <= 0 || !Array.isArray(items) || items.length === 0) {
       throw new Error('order_id and non-empty items are required');
@@ -150,7 +147,6 @@ const releaseProduct = async (orderId, items) => {
   const client = await pool.connect();
 
   try {
-    await initProductSchema();
 
     if (!Number.isInteger(orderId) || orderId <= 0 || !Array.isArray(items) || items.length === 0) {
       throw new Error('order_id and non-empty items are required');
@@ -226,7 +222,6 @@ const releaseProduct = async (orderId, items) => {
 };
 
 module.exports = {
-  initProductSchema,
   holdProduct,
   lockProduct,
   releaseProduct,
