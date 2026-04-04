@@ -1,0 +1,476 @@
+openapi: 3.0.3
+info:
+  title: Notification Service API
+  description: Service for managing email logs
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:5005
+    description: Direct service access
+  - url: http://localhost:8080
+    description: Through API Gateway
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      operationId: notificationHealth
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /api/notifications:
+    post:
+      summary: Create a new email log
+      operationId: createEmailLog
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - toEmail
+                - subject
+                - content
+              properties:
+                toEmail:
+                  type: string
+                  format: email
+                  description: Recipient email address
+                  example: "user@example.com"
+                subject:
+                  type: string
+                  maxLength: 255
+                  description: Email subject
+                  example: "Order Confirmation"
+                content:
+                  type: string
+                  maxLength: 5000
+                  description: Email content/body
+                  example: "Your order has been confirmed"
+      responses:
+        "201":
+          description: Email log created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: "#/components/schemas/EmailLog"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    get:
+      summary: Get all email logs
+      operationId: getEmailLogs
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+            maximum: 100
+          description: Maximum number of results
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+          description: Pagination offset
+      responses:
+        "200":
+          description: List of email logs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/EmailLog"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/notifications/{id}:
+    get:
+      summary: Get email log by ID
+      operationId: getEmailLogById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: Email log ID
+      responses:
+        "200":
+          description: Email log details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: "#/components/schemas/EmailLog"
+        "404":
+          description: Email log not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    patch:
+      summary: Update email log status
+      operationId: updateEmailLogStatus
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: Email log ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [PENDING, SENT, FAILED]
+                  description: Email status
+                sentAt:
+                  type: string
+                  format: date-time
+                  description: Timestamp when email was sent (optional)
+      responses:
+        "200":
+          description: Email log updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: "#/components/schemas/EmailLog"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Email log not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    delete:
+      summary: Delete an email log
+      operationId: deleteEmailLog
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: Email log ID
+      responses:
+        "204":
+          description: Email log deleted successfully
+        "404":
+          description: Email log not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/notifications/email/{email}:
+    get:
+      summary: Get email logs by recipient email
+      operationId: getEmailLogsByEmail
+      parameters:
+        - name: email
+          in: path
+          required: true
+          schema:
+            type: string
+            format: email
+          description: Recipient email address
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+            maximum: 100
+          description: Maximum number of results
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+          description: Pagination offset
+      responses:
+        "200":
+          description: Email logs for specified recipient
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/EmailLog"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/notifications/count/pending:
+    get:
+      summary: Get count of pending emails
+      operationId: getPendingCount
+      responses:
+        "200":
+          description: Pending email count
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      pendingCount:
+                        type: integer
+                        example: 5
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/notifications/actions/mark-all-sent:
+    post:
+      summary: Mark all pending emails as sent
+      operationId: markAllAsSent
+      responses:
+        "200":
+          description: Emails marked as sent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      updatedCount:
+                        type: integer
+                        description: Number of updated emails
+                        example: 5
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/notifications/events/payment-success:
+    post:
+      summary: Handle payment success event and send confirmation email
+      operationId: handlePaymentSuccessEvent
+      description: Receives payment success events from payment service and sends email notifications
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - user_id
+                - order_id
+                - payment_id
+                - amount
+                - customer_email
+              properties:
+                user_id:
+                  type: integer
+                  description: User ID
+                  example: 1
+                order_id:
+                  type: integer
+                  description: Order ID
+                  example: 123
+                payment_id:
+                  type: integer
+                  description: Payment ID
+                  example: 456
+                amount:
+                  type: number
+                  description: Payment amount in VND
+                  example: 500000
+                transaction_id:
+                  type: string
+                  description: Optional transaction ID
+                  example: "txn_123456"
+                customer_email:
+                  type: string
+                  format: email
+                  description: Customer email address
+                  example: "customer@example.com"
+      responses:
+        "201":
+          description: Payment success event processed and email sent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                    example: "PAYMENT_SUCCESS event processed and email sent"
+        "400":
+          description: Missing required fields
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/notifications/emails:
+    get:
+      summary: Get all email logs (legacy endpoint, limited to 100)
+      operationId: getEmailLogsLegacy
+      responses:
+        "200":
+          description: All email logs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/EmailLog"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    EmailLog:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Email log ID
+        to_email:
+          type: string
+          description: Recipient email address
+        subject:
+          type: string
+          description: Email subject
+        content:
+          type: string
+          description: Email body/content
+        status:
+          type: string
+          enum: [PENDING, SENT, FAILED]
+          description: Email delivery status
+        created_at:
+          type: string
+          format: date-time
+          description: Email log creation timestamp
+        sent_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Email sent timestamp
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: string
+          description: Error message
+
