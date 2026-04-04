@@ -18,20 +18,27 @@
 - `GET /health` → service health check
 
 ### Order Endpoints
-- `GET /api/orders` → list all orders (with pagination)
-- `POST /api/orders` → create new order
+- `POST /api/orders/checkout` → create order from current user's cart
+- `GET /api/orders` → list current user's orders
 - `GET /api/orders/:id` → get order by ID
-- `PATCH /api/orders/:id` → update order status
-- `DELETE /api/orders/:id` → delete order
-- `GET /api/orders/user/:userId` → get all orders for a user
+- `POST /api/orders/:id/cancel` → cancel pending order
 
 ### Cart Endpoints
 - `GET /api/carts/:userId` → get user's cart with items
-- `GET /api/carts/:userId/summary` → get cart summary (totals)
-- `POST /api/carts/:userId/items` → add item to cart
-- `PATCH /api/carts/:userId/items/:itemId` → update cart item quantity
-- `DELETE /api/carts/:userId/items/:itemId` → remove item from cart
-- `DELETE /api/carts/:userId` → clear entire cart
+- `POST /api/carts/items` → add item to cart
+- `PATCH /api/carts/:itemId` → update cart item quantity (set/delta/action)
+- `PATCH /api/carts/:itemId/increase` → increase item quantity by 1
+- `PATCH /api/carts/:itemId/decrease` → decrease item quantity by 1
+- `DELETE /api/carts/:itemId` → remove cart item
+- `DELETE /api/carts/:userId/clear` → clear entire cart
+
+### Internal Endpoints
+- `PATCH /api/internal/orders/:id/payment-status` → update payment status from payment-service
+- `GET /api/internal/orders/:id` → fetch order data for internal services
+
+### Authentication Notes
+- Order-service does not verify JWT directly.
+- User identity is provided by API Gateway via headers: `x-user-id`, `x-user-role`, `x-user-email`.
 
 ## Environment Variables
 
@@ -114,17 +121,55 @@ The service uses PostgreSQL with the following tables:
 
 ## API Examples
 
-### Create Order
+### Checkout
 
 ```bash
-curl -X POST http://localhost:5003/api/orders \
+curl -X POST http://localhost:5003/api/orders/checkout \
+  -H "x-user-id: 1" \
   -H "Content-Type: application/json" \
   -d '{
     "user_id": 1,
+    "shipping_address_id": 1,
+    "payment_method": "QR"
+  }'
+```
+
+### Add Item to Cart
+
+```bash
+curl -X POST http://localhost:5003/api/carts/items \
+  -H "x-user-id: 1" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "user_id": 1,
+    "product_id": 1,
+    "quantity": 2
+  }'
+```
+
+### Update Cart Item Quantity
+
+```bash
+curl -X PATCH http://localhost:5003/api/carts/5 \
+  -H "x-user-id: 1" \
+  -H "Content-Type: application/json" \
+  -d '{"action": "increase"}'
+```
+
+### Cancel Order
+
+```bash
+curl -X POST http://localhost:5003/api/orders/1/cancel \
+  -H "x-user-id: 1"
+```
+
+### Legacy Payload Reference (for init/debug only)
+
+```json
+{
+    "user_id": 1,
     "final_amount": 250.00,
     "payment_method_id": 1,
-    "shipping_address_id": 1,
-    "status": "PENDING",
     "items": [
       {
         "product_id": 1,
@@ -141,54 +186,7 @@ curl -X POST http://localhost:5003/api/orders \
         "total_price": 50.00
       }
     ]
-  }'
-```
-
-### Get User's Cart
-
-```bash
-curl http://localhost:5003/api/carts/1
-```
-
-### Add Item to Cart
-
-```bash
-curl -X POST http://localhost:5003/api/carts/1/items \
-  -H "Content-Type: application/json" \
-  -d '{
-    "product_id": 1,
-    "quantity": 2,
-    "unit_price": 100.00
-  }'
-```
-
-### Update Cart Item Quantity
-
-```bash
-curl -X PATCH http://localhost:5003/api/carts/1/items/5 \
-  -H "Content-Type: application/json" \
-  -d '{"quantity": 3}'
-```
-
-### Get Cart Summary
-
-```bash
-curl http://localhost:5003/api/carts/1/summary
-# Response: {"item_count": 3, "total_quantity": 5, "total_amount": 500.00}
-```
-
-### Update Order Status
-
-```bash
-curl -X PATCH http://localhost:5003/api/orders/1 \
-  -H "Content-Type: application/json" \
-  -d '{"status": "CONFIRMED"}'
-```
-
-### List Orders (with pagination)
-
-```bash
-curl "http://localhost:5003/api/orders?limit=10&offset=0"
+}
 ```
 
 ## Architecture Notes

@@ -15,70 +15,34 @@ describe("order-service API", () => {
         expect(res.body).toEqual({ status: "ok" });
     });
 
-    test("POST /api/orders validates input correctly", async () => {
-        const res = await request(app)
-            .post("/api/orders")
-            .send({
-                user_id: -1, // Invalid: negative
-                total_amount: 100,
-                items: []
-            });
-
-        expect(res.statusCode).toBe(400);
-        expect(res.body.success).toBe(false);
-        expect(res.body.message).toBe("Validation error");
-    });
-
-    test("POST /api/orders rejects empty items", async () => {
-        const res = await request(app)
-            .post("/api/orders")
-            .send({
-                user_id: 1,
-                total_amount: 100,
-                items: []
-            });
-
-        expect(res.statusCode).toBe(400);
-        expect(res.body.success).toBe(false);
-    });
-
-    test("POST /api/orders requires total_amount to be positive", async () => {
-        const res = await request(app)
-            .post("/api/orders")
-            .send({
-                user_id: 1,
-                total_amount: 0,
-                items: [{ product_id: 1, quantity: 1, price: 100 }]
-            });
-
-        expect(res.statusCode).toBe(400);
-        expect(res.body.success).toBe(false);
-    });
-
-    test("PATCH /api/orders/:id validates status enum", async () => {
-        const res = await request(app)
-            .patch("/api/orders/999")
-            .send({ status: "invalid-status" });
-
-        expect(res.statusCode).toBe(400);
-        expect(res.body.success).toBe(false);
-    });
-
-    test("GET /api/orders returns list with count", async () => {
+    test("GET /api/orders requires gateway user context", async () => {
         const res = await request(app).get("/api/orders");
 
-        expect(res.statusCode).toBe(200);
-        expect(res.body.success).toBe(true);
-        expect(Array.isArray(res.body.data)).toBe(true);
-        expect(typeof res.body.count).toBe("number");
+        expect(res.statusCode).toBe(401);
+        expect(res.body.success).toBe(false);
     });
 
-    test("GET /api/orders/:id returns 404 for non-existent order", async () => {
-        const res = await request(app).get("/api/orders/999999");
+    test("POST /api/orders/checkout requires gateway user context", async () => {
+        const res = await request(app)
+            .post("/api/orders/checkout")
+            .send({ user_id: 1, shipping_address_id: 1 });
 
-        expect(res.statusCode).toBe(404);
+        expect(res.statusCode).toBe(401);
         expect(res.body.success).toBe(false);
-        expect(res.body.message).toBe("Order not found");
+    });
+
+    test("GET /api/carts/:userId requires gateway user context", async () => {
+        const res = await request(app).get("/api/carts/1");
+
+        expect(res.statusCode).toBe(401);
+        expect(res.body.success).toBe(false);
+    });
+
+    test("POST /api/orders/:id/cancel requires gateway user context", async () => {
+        const res = await request(app).post("/api/orders/1/cancel").send({});
+
+        expect(res.statusCode).toBe(401);
+        expect(res.body.success).toBe(false);
     });
 
     test("Unknown route returns 404", async () => {

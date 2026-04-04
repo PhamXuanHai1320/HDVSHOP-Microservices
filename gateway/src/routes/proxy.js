@@ -105,4 +105,15 @@ router.use("/api/carts", (req, res, next) => {
     return protect(req, res, next);
 }, buildProxy(orderServiceUrl, "/api/carts"));
 
+// Payment Service Routes - require authentication except VNPay callback endpoints
+router.use("/api/payments", (req, res, next) => {
+    const path = req.path || "/";
+
+    if (path === "/vnpay-return" || path === "/vnpay-ipn") {
+        return next();
+    }
+
+    return protect(req, res, next);
+}, buildProxy(paymentServiceUrl, "/api/payments"));
+
 module.exports = router;

@@ -26,6 +26,7 @@ services:
       - user-service
       - product-service
       - order-service
+      - payment-service
     networks:
       - app-network
 

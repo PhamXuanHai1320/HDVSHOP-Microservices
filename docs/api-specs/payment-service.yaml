@@ -1,0 +1,320 @@
+openapi: 3.0.3
+info:
+  title: Payment Service API
+  description: Payment processing service with VNPay and internal order events.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:5004
+    description: Direct service access
+  - url: http://localhost:8080
+    description: Through API Gateway
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      operationId: paymentHealth
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /api/payments:
+    get:
+      summary: List current user payments
+      operationId: listPayments
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Payments list
+        "401":
+          description: Missing user context
+
+  /api/payments/{id}:
+    get:
+      summary: Get payment by id for current user
+      operationId: getPaymentById
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Payment detail
+        "401":
+          description: Missing user context
+        "404":
+          description: Payment not found
+
+  /api/payments/order/{orderId}:
+    get:
+      summary: Get payment list by order for current user
+      operationId: getPaymentsByOrder
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Payments by order
+        "401":
+          description: Missing user context
+
+  /api/payments/order/{orderId}/retry:
+    post:
+      summary: Retry VNPay payment for order
+      operationId: retryPaymentByOrder
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                description:
+                  type: string
+      responses:
+        "201":
+          description: Retry payment URL generated
+        "401":
+          description: Missing user context
+        "409":
+          description: Cannot retry due to order/payment state
+
+  /api/payments/vnpay:
+    post:
+      summary: Generate VNPay payment URL
+      operationId: generateVnpayPayment
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [order_id, user_id, total_amount]
+              properties:
+                order_id:
+                  type: integer
+                user_id:
+                  type: integer
+                total_amount:
+                  type: number
+                description:
+                  type: string
+      responses:
+        "201":
+          description: VNPay payment created
+        "400":
+          description: Invalid input
+        "401":
+          description: Missing user context
+        "403":
+          description: User mismatch
+
+  /api/payments/cash:
+    post:
+      summary: Create cash payment
+      operationId: createCashPayment
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [order_id, user_id, total_amount]
+              properties:
+                order_id:
+                  type: integer
+                user_id:
+                  type: integer
+                total_amount:
+                  type: number
+                description:
+                  type: string
+      responses:
+        "201":
+          description: Cash payment created
+        "400":
+          description: Invalid input
+        "401":
+          description: Missing user context
+        "403":
+          description: User mismatch
+
+  /api/payments/{id}/confirm:
+    post:
+      summary: Confirm payment paid
+      operationId: confirmPayment
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                transaction_id:
+                  type: string
+      responses:
+        "200":
+          description: Payment confirmed
+        "401":
+          description: Missing user context
+        "404":
+          description: Payment not found
+
+  /api/payments/{id}/cancel:
+    post:
+      summary: Cancel payment
+      operationId: cancelPayment
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+      responses:
+        "200":
+          description: Payment cancelled
+        "401":
+          description: Missing user context
+        "404":
+          description: Payment not found
+
+  /api/events/order-created:
+    post:
+      summary: Internal event - order created
+      operationId: orderCreatedEvent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [order_id, user_id, total_amount]
+              properties:
+                order_id:
+                  type: integer
+                user_id:
+                  type: integer
+                total_amount:
+                  type: number
+                payment_method:
+                  type: string
+                  enum: [QR, CASH]
+                description:
+                  type: string
+                user_email:
+                  type: string
+      responses:
+        "201":
+          description: Payment created from event
+        "401":
+          description: Unauthorized internal request
+
+  /api/events/order-cancelled:
+    post:
+      summary: Internal event - order cancelled
+      operationId: orderCancelledEvent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [order_id]
+              properties:
+                order_id:
+                  type: integer
+                reason:
+                  type: string
+      responses:
+        "200":
+          description: Related payments cancelled
+        "401":
+          description: Unauthorized internal request
+
+  /api/payments/vnpay-return:
+    get:
+      summary: VNPay return callback
+      operationId: vnpayReturn
+      parameters:
+        - name: vnp_TxnRef
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "302":
+          description: Redirect to frontend with payment status
+
+  /api/payments/vnpay-ipn:
+    get:
+      summary: VNPay IPN callback
+      operationId: vnpayIpn
+      responses:
+        "200":
+          description: Confirm success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  RspCode:
+                    type: string
+                  Message:
+                    type: string
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
