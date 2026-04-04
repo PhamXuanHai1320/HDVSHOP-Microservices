@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: API Gateway
-  description: Reverse proxy gateway for microservices.
+  description: Reverse proxy gateway for user-service routes.
   version: 1.0.0
 
 servers:
@@ -11,57 +11,127 @@ servers:
 paths:
   /health:
     get:
-      summary: Health check
-      operationId: healthCheck
-      responses:
-        "200":
-          description: Gateway is healthy
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    example: ok
+      /api/users/register:
+        post:
+          summary: Register user (public)
+          operationId: proxyRegister
+          responses:
+            "201":
+              description: Created
+            "400":
+              $ref: "#/components/responses/BadRequest"
 
-  /api/users/{path}:
-    parameters:
+      /api/users/login:
+        post:
+          summary: Login user (public)
+          operationId: proxyLogin
+          responses:
+            "200":
+              description: Login success
+            "401":
+              $ref: "#/components/responses/Unauthorized"
+
+      /api/users/me:
+
+          summary: Get current user profile (protected)
+          operationId: proxyGetMe
+          parameters:
+            - in: header
+              name: Authorization
+              required: true
+              schema:
+                type: string
+                example: Bearer <jwt-token>
       - in: path
         name: path
-        required: true
+              description: Profile
         schema:
           type: string
+            "502":
+              $ref: "#/components/responses/BadGateway"
+
+      /api/users/all:
+        get:
+          summary: Get users list (admin)
+          operationId: proxyGetUsers
+          parameters:
+            - in: header
+              name: Authorization
+              required: true
+              schema:
+                type: string
+                example: Bearer <jwt-token>
+          responses:
+            "200":
+              description: Users list
+            "401":
+              $ref: "#/components/responses/Unauthorized"
+            "403":
+              $ref: "#/components/responses/Forbidden"
+            "502":
+              $ref: "#/components/responses/BadGateway"
+
+      /api/users/addresses:
       - in: header
-        name: Authorization
-        required: true
+          summary: Add address (protected)
+          operationId: proxyAddAddress
+          parameters:
+            - in: header
+              name: Authorization
+              required: true
+              schema:
+                type: string
+                example: Bearer <jwt-token>
         schema:
-          type: string
-          example: Bearer <jwt-token>
     get:
-      summary: Proxy to user-service GET endpoints
+              description: Address created
+            "401":
+              $ref: "#/components/responses/Unauthorized"
+            "502":
+              $ref: "#/components/responses/BadGateway"
+        get:
+          summary: List addresses (protected)
+          operationId: proxyListAddresses
+          parameters:
+            - in: header
+              name: Authorization
+              required: true
+              schema:
+                type: string
+                example: Bearer <jwt-token>
+          responses:
+            "200":
+              description: Addresses list
       operationId: proxyUsersGet
       responses:
         "200":
           description: Proxied success response
-        "401":
+
+      /api/users/addresses/{id}:
+        get:
+          summary: Get address by id (protected)
+          operationId: proxyGetAddressById
+          parameters:
+            - in: header
+              name: Authorization
+              required: true
+              schema:
+                type: string
+                example: Bearer <jwt-token>
+            - in: path
+              name: id
+              required: true
+              schema:
+                type: integer
           $ref: "#/components/responses/Unauthorized"
-        "502":
-          $ref: "#/components/responses/BadGateway"
-    post:
-      summary: Proxy to user-service POST endpoints
-      operationId: proxyUsersPost
-      responses:
-        "200":
-          description: Proxied success response
-        "201":
-          description: Proxied created response
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "502":
-          $ref: "#/components/responses/BadGateway"
+            "200":
+              description: Address detail
+            "400":
+              $ref: "#/components/responses/BadRequest"
     put:
       summary: Proxy to user-service PUT endpoints
+            "404":
+              $ref: "#/components/responses/NotFound"
       operationId: proxyUsersPut
       responses:
         "200":
@@ -95,16 +165,34 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
 
   schemas:
     ErrorResponse:
       type: object
       properties:
+        success:
+          type: boolean
+          example: false
         error:
-          type: object
-          properties:
-            message:
-              type: string
-            code:
-              type: string
-              nullable: true
+          type: string
+        code:
+          type: string
+          nullable: true
