@@ -10,7 +10,9 @@ This repository is a **starter template** for building a microservices-based sys
 
 | Name | Student ID | Role | Contribution |
 | ---- | ---------- | ---- | ------------ |
-| ...  | ...        | ...  | ...          |
+| Nguyễn Văn Huy | B22DCCN392 | - | - |
+| Nguyễn Tuấn Hưng | B22DCCN416 | - | - |
+| Phạm Xuân Hải | B22DCCN272 | - | - |
 
 ---
 

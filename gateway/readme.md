@@ -19,14 +19,18 @@ The API Gateway is the single entry point for backend APIs and forwards requests
 
 - `GET /health` -> `{"status": "ok"}`
 - `/api/users/*` -> proxied to `http://user-service:5001`
-- `/api/products/*` -> optional proxy if `PRODUCT_SERVICE_URL` is configured
+
+Gateway auth policy for `/api/users/*`:
+
+- Public: `/login`, `/register`
+- Protected: `/me`, `/addresses`, `/addresses/:id`
+- Admin: `/all`
 
 ## Environment Variables
 
 - `GATEWAY_PORT` (default `8080`)
 - `JWT_SECRET` (required for token verification)
 - `USER_SERVICE_URL` (default `http://user-service:5001`)
-- `PRODUCT_SERVICE_URL` (optional)
 
 ## Run in Docker
 

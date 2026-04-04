@@ -1,88 +1,70 @@
-# 🏗️ System Architecture
+# System Architecture
 
 ## 1. Overview
 
-Describe the purpose and high-level goals of your microservices system.
+This project implements a microservices backend for user account flows using:
 
-- What problem does it solve?
-- Who are the target users?
-- What are the key quality attributes (scalability, reliability, etc.)?
+- `gateway` as the single public API entry point.
+- `user-service` for user authentication and shipping addresses.
+- `db` (PostgreSQL) for user-service persistent storage.
+
+Current focus of this repository is gateway + user-service behavior.
 
 ## 2. Architecture Style
 
-Describe the architectural patterns and styles used:
-
-- [ ] Microservices
-- [ ] API Gateway pattern
-- [ ] Event-driven / Message queue
-- [ ] CQRS / Event Sourcing
-- [ ] Database per service
-- [ ] Saga pattern
-- [ ] Other: ___
+- Microservices architecture
+- API Gateway pattern
+- Database-per-service (user-service owns its PostgreSQL schema)
+- Synchronous REST communication over Docker Compose network
 
 ## 3. System Components
 
-| Component     | Responsibility                          | Tech Stack       | Port  |
-|---------------|----------------------------------------|------------------|-------|
-| **Frontend**  | User interface                         | *(your choice)*  | 3000  |
-| **Gateway**   | API routing, auth, rate limiting       | *(your choice)*  | 8080  |
-| **Service A** | *(describe domain)*                    | *(your choice)*  | 5001  |
-| **Service B** | *(describe domain)*                    | *(your choice)*  | 5002  |
-| **Database**  | *(persistent storage)*                 | *(your choice)*  | 5432  |
+| Component    | Responsibility                           | Tech Stack             | Port |
+| ------------ | ---------------------------------------- | ---------------------- | ---- |
+| Frontend     | User interface (placeholder static app)  | Nginx static           | 3000 |
+| Gateway      | Routing, JWT verification, rate limiting | Node.js + Express      | 8080 |
+| User Service | User auth, profile, addresses            | Node.js + Express + pg | 5001 |
+| Database     | User data persistence                    | PostgreSQL 16          | 5432 |
 
-## 4. Communication Patterns
+## 4. Communication Pattern
 
-Describe how services communicate:
-
-- **Synchronous**: REST API / gRPC between services
-- **Asynchronous**: Message queue (RabbitMQ, Kafka, Redis Pub/Sub)
-- **Service Discovery**: Docker Compose DNS / Consul / etc.
-
-### Inter-service Communication Matrix
-
-| From → To     | Service A | Service B | Gateway | Database |
-|---------------|-----------|-----------|---------|----------|
-| **Frontend**  |           |           | REST    |          |
-| **Gateway**   | REST      | REST      |         |          |
-| **Service A** |           | *(?)* |         | SQL      |
-| **Service B** | *(?)* |           |         | SQL      |
+- Frontend -> Gateway (HTTP)
+- Gateway -> User Service (HTTP)
+- User Service -> PostgreSQL (SQL)
+- Service discovery uses Docker Compose DNS names:
+  - `http://user-service:5001`
+  - `db:5432`
 
 ## 5. Data Flow
 
-Describe the typical request flow:
+Typical authenticated flow:
 
-```
-User → Frontend → Gateway → Service A → Database
-                          → Service B → Database
-```
+1. Client logs in via `POST /api/users/login` on gateway.
+2. Gateway forwards to user-service.
+3. User-service validates credentials and returns JWT.
+4. Client calls private endpoints with `Authorization: Bearer <token>`.
+5. Gateway verifies token and injects `x-user-id`, `x-user-role`, `x-user-email` headers.
+6. User-service authorizes request and accesses PostgreSQL.
 
 ## 6. Architecture Diagram
 
-> Place your diagrams in `docs/asset/` and reference them here.
->
-> Recommended tools: draw.io, Mermaid, PlantUML, Excalidraw
-
 ```mermaid
 graph LR
-    U[User] --> FE[Frontend]
-    FE --> GW[API Gateway]
-    GW --> SA[Service A]
-    GW --> SB[Service B]
-    SA --> DB1[(Database A)]
-    SB --> DB2[(Database B)]
+        U[Client] --> FE[Frontend :3000]
+        FE --> GW[API Gateway :8080]
+        U --> GW
+        GW --> US[User Service :5001]
+        US --> DB[(PostgreSQL :5432)]
 ```
-
-![Architecture Diagram](asset/architecture-diagram.png)
 
 ## 7. Deployment
 
-- All services containerized with Docker
-- Orchestrated via Docker Compose
-- Single command: `docker compose up --build`
+- Containers are orchestrated with Docker Compose.
+- Startup command: `docker compose up --build`.
+- Database initialization script is mounted from `services/user-service/init.sql`.
 
-## 8. Scalability & Fault Tolerance
+## 8. Fault Handling Notes
 
-- How can individual services scale independently?
-- What happens when a service goes down?
-- Are there retry mechanisms or circuit breakers?
-- How is data consistency maintained across services?
+- Gateway returns `502` for upstream connection errors (`ECONNREFUSED`).
+- Gateway has global rate limiting (`200 requests / 15 minutes`).
+- User-service uses centralized error responses.

@@ -1,147 +1,122 @@
-# 📊 Microservices System — Analysis and Design
+# Microservices System - Analysis and Design
 
-This document outlines the business logic analysis and service-oriented design for a specific business process (use case) in the microservices-based system.
+## 1. Problem Statement
 
-**References:**
+- Domain: E-commerce account and delivery profile management.
+- Core problem: Provide centralized authentication and personal shipping address management behind a gateway.
+- Actors:
+  - Guest user (register, login)
+  - Authenticated user (view profile, manage addresses)
+  - Admin user (view user list)
+- Scope in this implementation:
+  - API Gateway
+  - User Service
+  - PostgreSQL schema for users and shipping addresses
 
-1. _Service-Oriented Architecture: Analysis and Design for Services and Microservices_ — Thomas Erl (2nd Edition)
-2. _Microservices Patterns: With Examples in Java_ — Chris Richardson
-3. _Bài tập — Phát triển phần mềm hướng dịch vụ_ — Hung DN (2024)
-
----
-
-## 1. 🎯 Problem Statement
-
-Describe the specific business process (use case) your system addresses:
-
-- **Domain**: _(e.g., E-commerce, Healthcare, Education)_
-- **Problem**: _(What pain point does this system solve?)_
-- **Users/Actors**: _(Who interacts with the system?)_
-- **Scope**: _(What is in and out of scope?)_
-
----
-
-## 2. 🧩 Service-Oriented Analysis
-
-Analyze the business process to identify key functionalities and potential microservices.
+## 2. Service-Oriented Analysis
 
 ### 2.1 Business Process Decomposition
 
-| Step | Activity               | Actor    | Description           |
-| ---- | ---------------------- | -------- | --------------------- |
-| 1    | _(e.g., Browse items)_ | Customer | _(describe the step)_ |
-| 2    | ...                    | ...      | ...                   |
+| Step | Activity         | Actor              | Description                     |
+| ---- | ---------------- | ------------------ | ------------------------------- |
+| 1    | Register account | Guest              | Submit name, email, password    |
+| 2    | Login            | Guest              | Get JWT token                   |
+| 3    | Access profile   | Authenticated user | Get own user profile            |
+| 4    | Manage addresses | Authenticated user | Add/list/get shipping addresses |
+| 5    | View user list   | Admin              | Query users for administration  |
 
 ### 2.2 Entity Identification
 
-| Entity         | Attributes            | Owned By  |
-| -------------- | --------------------- | --------- |
-| _(e.g., User)_ | id, name, email, role | Service A |
-| ...            | ...                   | ...       |
+| Entity             | Main Attributes                                      | Owner Service |
+| ------------------ | ---------------------------------------------------- | ------------- |
+| users              | id, name, email, password, role, created_at          | user-service  |
+| shipping_addresses | id, user_id, name, phone, email, address, timestamps | user-service  |
 
-### 2.3 Service Candidate Identification
+### 2.3 Candidate Services
 
-Identify candidate services based on:
+- gateway: Security and routing boundary for backend APIs.
+- user-service: User authentication, profile retrieval, address operations.
 
-- **Business capability** decomposition
-- **Domain-Driven Design** bounded contexts
-- **Data ownership** boundaries
-
----
-
-## 3. 🔄 Service-Oriented Design
+## 3. Service-Oriented Design
 
 ### 3.1 Service Inventory
 
-| Service   | Responsibility             | Type          |
-| --------- | -------------------------- | ------------- |
-| Service A | _(e.g., User management)_  | Entity / Task |
-| Service B | _(e.g., Order processing)_ | Entity / Task |
-| Gateway   | API routing & aggregation  | Utility       |
+| Service      | Responsibility                                | Type    |
+| ------------ | --------------------------------------------- | ------- |
+| gateway      | JWT verification, request routing, throttling | Utility |
+| user-service | User and address business logic               | Entity  |
 
-### 3.2 Service Capabilities (Interface Design)
+### 3.2 Service Capabilities
 
-**Service A:**
-| Capability | Method | Endpoint | Input | Output |
-|---------------------|--------|-----------------|--------------------|--------------------|
-| List items | GET | `/items` | query params | Item[] |
-| Create item | POST | `/items` | ItemCreate body | Item |
+| Capability            | Method | Endpoint                  |
+| --------------------- | ------ | ------------------------- |
+| Register              | POST   | /api/users/register       |
+| Login                 | POST   | /api/users/login          |
+| Get current user      | GET    | /api/users/me             |
+| Get all users (admin) | GET    | /api/users/all            |
+| Add address           | POST   | /api/users/addresses      |
+| List addresses        | GET    | /api/users/addresses      |
+| Get address by id     | GET    | /api/users/addresses/{id} |
+| Health                | GET    | /health                   |
 
-**Service B:**
-| Capability | Method | Endpoint | Input | Output |
-|---------------------|--------|-----------------|--------------------|--------------------|
-| ... | ... | ... | ... | ... |
-
-### 3.3 Service Interactions
-
-Describe the collaboration patterns:
+### 3.3 Interaction Pattern
 
 ```mermaid
 sequenceDiagram
-    participant U as User
-    participant GW as Gateway
-    participant SA as Service A
-    participant SB as Service B
-    participant DB as Database
+        participant C as Client
+        participant GW as Gateway
+        participant US as User Service
+        participant DB as PostgreSQL
 
-    U->>GW: POST /api/action
-    GW->>SA: Forward request
-    SA->>DB: Query/Update
-    SA->>SB: Inter-service call (if needed)
-    SB-->>SA: Response
-    SA-->>GW: Result
-    GW-->>U: Response
+        C->>GW: POST /api/users/login
+        GW->>US: Forward request
+        US->>DB: Validate credentials
+        DB-->>US: User row
+        US-->>GW: JWT + user payload
+        GW-->>C: Login response
+
+        C->>GW: GET /api/users/me (Bearer token)
+        GW->>GW: Verify JWT and add x-user-* headers
+        GW->>US: Forward request
+        US->>DB: Query profile
+        DB-->>US: Profile
+        US-->>GW: Profile
+        GW-->>C: Profile
 ```
 
-### 3.4 Data Ownership & Boundaries
+### 3.4 Data Ownership Boundary
 
-| Data Entity | Owner Service | Access Pattern      |
-| ----------- | ------------- | ------------------- |
-| ...         | Service A     | CRUD via REST API   |
-| ...         | Service B     | Read via events/API |
+- user-service owns all write/read access to `users` and `shipping_addresses`.
+- gateway does not persist domain data.
 
----
+## 4. API Specifications
 
-## 4. 📋 API Specifications
+- [docs/api-specs/gateway.yaml](api-specs/gateway.yaml)
+- [docs/api-specs/user-service.yaml](api-specs/user-service.yaml)
 
-Complete API definitions are in:
+## 5. Data Model
 
-- [`docs/api-specs/gateway.yaml`](api-specs/gateway.yaml)
-- [`docs/api-specs/user-service.yaml`](api-specs/user-service.yaml)
+`users`
 
----
+- id (SERIAL, PK)
+- name (VARCHAR)
+- email (VARCHAR, UNIQUE)
+- password (VARCHAR, hashed)
+- role (VARCHAR, default `user`)
+- created_at (TIMESTAMP)
 
-## 5. 🗄️ Data Model
+`shipping_addresses`
 
-Describe the data model for each service:
+- id (SERIAL, PK)
+- user_id (FK -> users.id, ON DELETE CASCADE)
+- name, phone, email, address
+- created_at, updated_at
 
-### Service A — Data Model
+## 6. Non-Functional Requirements
 
-```
-┌─────────────────┐
-│     Entity       │
-├─────────────────┤
-│ id: UUID         │
-│ name: string     │
-│ created_at: date │
-└─────────────────┘
-```
-
-### Service B — Data Model
-
-_(Add your data model here)_
-
----
-
-## 6. ❗ Non-Functional Requirements
-
-| Requirement  | Description                                 |
-| ------------ | ------------------------------------------- |
-| Performance  | _(e.g., < 200ms response time)_             |
-| Scalability  | _(e.g., handle 1000 concurrent users)_      |
-| Availability | _(e.g., 99.9% uptime)_                      |
-| Security     | _(e.g., JWT auth, HTTPS, input validation)_ |
-
-```
-
-```
+| Requirement   | Current Design                                           |
+| ------------- | -------------------------------------------------------- |
+| Security      | JWT verification in gateway, role checks for admin route |
+| Reliability   | Health endpoints, centralized error handling             |
+| Performance   | Rate limiting at gateway (200 requests per 15 minutes)   |
+| Deployability | Docker Compose with single command startup               |

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: User Service API
-  description: API specification for user-service.
+  description: API specification for authentication and shipping addresses.
   version: 1.0.0
 
 servers:
@@ -27,93 +27,162 @@ paths:
                     type: string
                     example: ok
 
-  /users:
-    get:
-      summary: List all users
-      operationId: listUsers
-      responses:
-        "200":
-          description: List of users
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/User"
+  /api/users/register:
     post:
-      summary: Create user
-      operationId: createUser
-      parameters:
-        - $ref: "#/components/parameters/XUserIdHeader"
-        - $ref: "#/components/parameters/XUserRoleHeader"
+      summary: Register user
+      operationId: registerUser
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UserCreate"
+              $ref: "#/components/schemas/RegisterRequest"
       responses:
         "201":
-          description: Created user
+          description: User created
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/User"
+                $ref: "#/components/schemas/AuthResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
 
-  /users/{id}:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          minimum: 1
-    get:
-      summary: Get user by id
-      operationId: getUserById
-      responses:
-        "200":
-          description: User found
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/User"
-        "404":
-          $ref: "#/components/responses/NotFound"
-    put:
-      summary: Update user
-      operationId: updateUser
-      parameters:
-        - $ref: "#/components/parameters/XUserIdHeader"
-        - $ref: "#/components/parameters/XUserRoleHeader"
+  /api/users/login:
+    post:
+      summary: Login user
+      operationId: loginUser
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UserUpdate"
+              $ref: "#/components/schemas/LoginRequest"
       responses:
         "200":
-          description: Updated user
+          description: Login success
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/User"
-        "400":
-          $ref: "#/components/responses/BadRequest"
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/users/me:
+    get:
+      summary: Get current user profile
+      operationId: getMe
+      parameters:
+        - $ref: "#/components/parameters/XUserIdHeader"
+        - $ref: "#/components/parameters/XUserRoleHeader"
+        - $ref: "#/components/parameters/XUserEmailHeader"
+      responses:
+        "200":
+          description: Profile data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
-    delete:
-      summary: Delete user
-      operationId: deleteUser
+
+  /api/users/all:
+    get:
+      summary: Get users list (admin)
+      operationId: getUsers
       parameters:
         - $ref: "#/components/parameters/XUserIdHeader"
         - $ref: "#/components/parameters/XUserRoleHeader"
       responses:
-        "204":
-          description: User deleted
+        "200":
+          description: Users list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/users/addresses:
+    post:
+      summary: Add shipping address
+      operationId: addAddress
+      parameters:
+        - $ref: "#/components/parameters/XUserIdHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddressRequest"
+      responses:
+        "201":
+          description: Address created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddressResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    get:
+      summary: List current user addresses
+      operationId: getMyAddresses
+      parameters:
+        - $ref: "#/components/parameters/XUserIdHeader"
+      responses:
+        "200":
+          description: Addresses list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Address"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/users/addresses/{id}:
+    get:
+      summary: Get current user address by id
+      operationId: getMyAddressById
+      parameters:
+        - $ref: "#/components/parameters/XUserIdHeader"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Address detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddressResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -131,6 +200,13 @@ components:
       required: false
       schema:
         type: string
+    XUserEmailHeader:
+      name: x-user-email
+      in: header
+      required: false
+      schema:
+        type: string
+        format: email
 
   responses:
     BadRequest:
@@ -141,6 +217,18 @@ components:
             $ref: "#/components/schemas/ErrorResponse"
     NotFound:
       description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Forbidden:
+      description: Forbidden
       content:
         application/json:
           schema:
@@ -160,57 +248,119 @@ components:
           type: string
           format: email
           example: alice@example.com
-        age:
-          type: integer
-          minimum: 0
-          example: 21
-        createdAt:
+        role:
+          type: string
+          example: user
+        created_at:
           type: string
           format: date-time
-        updatedAt:
-          type: string
-          format: date-time
-      required: [id, name, email, age, createdAt, updatedAt]
+      required: [id, name, email, role, created_at]
 
-    UserCreate:
+    RegisterRequest:
       type: object
-      required: [name, email, age]
+      required: [name, email, password]
       properties:
         name:
           type: string
           minLength: 1
-          maxLength: 120
+          maxLength: 255
         email:
           type: string
           format: email
-        age:
-          type: integer
-          minimum: 0
-          maximum: 150
+        password:
+          type: string
+          minLength: 6
+        role:
+          type: string
+          example: user
 
-    UserUpdate:
+    LoginRequest:
       type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Dang nhap thanh cong
+        data:
+          type: object
+          properties:
+            user:
+              $ref: "#/components/schemas/User"
+            token:
+              type: string
+
+    UserResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: "#/components/schemas/User"
+
+    Address:
+      type: object
+      properties:
+        id:
+          type: integer
+        user_id:
+          type: integer
+        name:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+          format: email
+        address:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    AddressRequest:
+      type: object
+      required: [name, phone, email, address]
       properties:
         name:
           type: string
-          minLength: 1
-          maxLength: 120
+        phone:
+          type: string
         email:
           type: string
           format: email
-        age:
-          type: integer
-          minimum: 0
-          maximum: 150
+        address:
+          type: string
+
+    AddressResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: "#/components/schemas/Address"
 
     ErrorResponse:
       type: object
       properties:
+        success:
+          type: boolean
+          example: false
         error:
-          type: object
-          properties:
-            message:
-              type: string
-            details:
-              type: object
-              nullable: true
+          type: string
