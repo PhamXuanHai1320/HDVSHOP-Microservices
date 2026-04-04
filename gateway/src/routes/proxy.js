@@ -39,6 +39,7 @@ const buildProxy = (target, prefix = "") =>
     });
 
 const userServiceUrl = process.env.USER_SERVICE_URL || "http://user-service:5001";
+const orderServiceUrl = process.env.ORDER_SERVICE_URL || "http://order-service:5003";
 const productServiceUrl = process.env.PRODUCT_SERVICE_URL || "http://product-service:5002";
 
 const publicRoutes = new Set(["/login", "/register"]);
@@ -94,5 +95,14 @@ router.use("/api/inventory", createProxyMiddleware({
         return res.status(500).json({ success: false, error: "Proxy error" });
     }
 }));
+
+// Order Service Routes - require authentication
+router.use("/api/orders", (req, res, next) => {
+    return protect(req, res, next);
+}, buildProxy(orderServiceUrl, "/api/orders"));
+
+router.use("/api/carts", (req, res, next) => {
+    return protect(req, res, next);
+}, buildProxy(orderServiceUrl, "/api/carts"));
 
 module.exports = router;
