@@ -39,6 +39,7 @@ const buildProxy = (target, prefix = "") =>
     });
 
 const userServiceUrl = process.env.USER_SERVICE_URL || "http://user-service:5001";
+const productServiceUrl = process.env.PRODUCT_SERVICE_URL || "http://product-service:5002";
 
 const publicRoutes = new Set(["/login", "/register"]);
 
@@ -64,5 +65,34 @@ router.use("/api/users", (req, res, next) => {
 
     return next();
 }, buildProxy(userServiceUrl, "/api/users"));
+router.use("/api/products", createProxyMiddleware({
+    target: productServiceUrl,
+    changeOrigin: true,
+    pathRewrite: (path) => `/products${path === '/' ? '' : path}`,
+    onProxyReq: (proxyReq, req) => {
+        fixRequestBody(proxyReq, req);
+    },
+    onError: (err, req, res) => {
+        if (err.code === "ECONNREFUSED") {
+            return res.status(502).json({ success: false, error: "Upstream service unavailable" });
+        }
+        return res.status(500).json({ success: false, error: "Proxy error" });
+    }
+}));
+
+router.use("/api/inventory", createProxyMiddleware({
+    target: productServiceUrl,
+    changeOrigin: true,
+    pathRewrite: (path) => `/inventory${path === '/' ? '' : path}`,
+    onProxyReq: (proxyReq, req) => {
+        fixRequestBody(proxyReq, req);
+    },
+    onError: (err, req, res) => {
+        if (err.code === "ECONNREFUSED") {
+            return res.status(502).json({ success: false, error: "Upstream service unavailable" });
+        }
+        return res.status(500).json({ success: false, error: "Proxy error" });
+    }
+}));
 
 module.exports = router;
