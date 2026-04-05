@@ -232,6 +232,8 @@ paths:
     post:
       summary: Internal event - order created
       operationId: orderCreatedEvent
+      security:
+        - internalSecretAuth: []
       requestBody:
         required: true
         content:
@@ -256,6 +258,8 @@ paths:
       responses:
         "201":
           description: Payment created from event
+        "400":
+          description: Invalid input
         "401":
           description: Unauthorized internal request
 
@@ -263,6 +267,8 @@ paths:
     post:
       summary: Internal event - order cancelled
       operationId: orderCancelledEvent
+      security:
+        - internalSecretAuth: []
       requestBody:
         required: true
         content:
@@ -278,6 +284,8 @@ paths:
       responses:
         "200":
           description: Related payments cancelled
+        "400":
+          description: Invalid input
         "401":
           description: Unauthorized internal request
 
@@ -311,6 +319,54 @@ paths:
                     type: string
                   Message:
                     type: string
+        "400":
+          description: Invalid callback payload
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  RspCode:
+                    type: string
+                    example: "99"
+                  Message:
+                    type: string
+        "401":
+          description: Invalid callback signature
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  RspCode:
+                    type: string
+                    example: "99"
+                  Message:
+                    type: string
+        "404":
+          description: Payment not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  RspCode:
+                    type: string
+                    example: "99"
+                  Message:
+                    type: string
+        "500":
+          description: Internal processing error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  RspCode:
+                    type: string
+                    example: "99"
+                  Message:
+                    type: string
 
 components:
   securitySchemes:
@@ -318,3 +374,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+    internalSecretAuth:
+      type: apiKey
+      in: header
+      name: x-internal-secret

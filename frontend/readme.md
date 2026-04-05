@@ -2,7 +2,7 @@
 
 ## Overview
 
-This is the React frontend for HDVSHOP, a badminton sports store. It provides three screens: đăng ký, đăng nhập, and home, and all API calls go through the API Gateway.
+This is the React frontend for HDVSHOP, a badminton sports store. It provides authentication, product browsing, cart, checkout, order history/detail, and payment result flows. All API calls go through the API Gateway.
 
 ## Tech Stack
 
@@ -60,5 +60,6 @@ npm run build
 ## Notes
 
 - All API calls go through the **API Gateway** (`gateway`), not directly to `user-service`.
-- The home page reads the logged-in profile from `GET /api/users/me` and presents HDVSHOP member information.
-- React Router handles `/`, `/login`, and `/register`, with Nginx fallback configured for SPA routing.
+- Main routes include `/`, `/login`, `/register`, `/products/:id`, `/cart`, `/checkout`, `/orders`, `/orders/:id`, and `/payment-result`.
+- The home page reads the logged-in profile from `GET /api/users/me`.
+- Nginx fallback is configured for SPA routing.

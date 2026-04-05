@@ -1,14 +1,14 @@
 openapi: 3.0.3
 info:
   title: Notification Service API
-  description: Service for managing email logs
+  description: Service for managing email logs and processing internal payment-success notification events.
   version: 1.0.0
 
 servers:
   - url: http://localhost:5005
     description: Direct service access
-  - url: http://localhost:8080
-    description: Through API Gateway
+  - url: http://notification-service:5005
+    description: Internal Docker Compose network access
 
 paths:
   /health:

@@ -20,7 +20,7 @@ Describe or diagram the high-level Business Process to be automated.
 - **Domain**: E-commerce (badminton/sports shop)
 - **Business Process**: User account, authentication, profile, shipping address, and product browsing
 - **Actors**: Guest, Authenticated User, Admin
-- **Scope**: Frontend -> Gateway -> User Service/Product Service with separate databases
+- **Scope**: Frontend -> Gateway -> User/Product/Order/Payment services, plus internal Notification service integration, each with separate databases
 
 **Process Diagram:**
 
@@ -34,10 +34,13 @@ List existing systems, databases, or legacy logic related to this process.
 
 | System Name               | Type              | Current Role                           | Interaction Method   |
 | ------------------------- | ----------------- | -------------------------------------- | -------------------- |
-| Frontend (React)          | Web client        | Login/register and product browsing UI | HTTP via API Gateway |
-| API Gateway (Express)     | Integration layer | Routing, JWT check, rate limiting      | REST proxy           |
-| User Service (Express)    | Microservice      | User auth, profile, addresses          | REST + PostgreSQL    |
-| Product Service (Express) | Microservice      | Product catalog and inventory          | REST + PostgreSQL    |
+| Frontend (React)              | Web client        | User-facing UI and checkout flow                 | HTTP via API Gateway |
+| API Gateway (Express)         | Integration layer | Routing, JWT check, rate limiting                | REST proxy           |
+| User Service (Express)        | Microservice      | User auth, profile, addresses                    | REST + PostgreSQL    |
+| Product Service (Express)     | Microservice      | Product catalog and inventory                    | REST + PostgreSQL    |
+| Order Service (Express)       | Microservice      | Cart and order lifecycle                         | REST + PostgreSQL    |
+| Payment Service (Express)     | Microservice      | Payment processing and VNPay integration         | REST + PostgreSQL    |
+| Notification Service (Express)| Microservice      | Email log and payment-success notification flow  | REST + PostgreSQL    |
 
 ### 1.3 Non-Functional Requirements
 
@@ -107,6 +110,10 @@ Map entities/processes to REST URI Resources.
 | Products             | `/api/products`             |
 | One product          | `/api/products/{id}`        |
 | Inventory            | `/api/inventory`            |
+| Cart                 | `/api/carts`                |
+| Orders               | `/api/orders`               |
+| Payments             | `/api/payments`             |
+| Notifications        | `/api/notifications`        |
 
 ### 2.6 Associate Capabilities with Resources and Methods
 
@@ -125,6 +132,10 @@ Map entities/processes to REST URI Resources.
 | Product Service   | Update product       | `/api/products/{id}`        | PUT          |
 | Product Service   | Delete product       | `/api/products/{id}`        | DELETE       |
 | Product Service   | Inventory operations | `/api/inventory/*`          | GET/POST/PUT |
+| Order Service     | Cart operations      | `/api/carts/*`              | GET/POST/PATCH/DELETE |
+| Order Service     | Order operations     | `/api/orders/*`             | GET/POST/PATCH |
+| Payment Service   | Payment operations   | `/api/payments/*`           | GET/POST |
+| Notification Service | Email log operations | `/api/notifications/*`    | GET/POST/PATCH/DELETE |
 
 ### 2.7 Utility Service & Microservice Candidates
 
@@ -135,6 +146,9 @@ Based on Non-Functional Requirements (1.3) and Processing Requirements, identify
 | API Gateway     | Utility                       | Centralized routing, auth, rate limiting, and cross-cutting concerns |
 | User Service    | Microservice                  | Owns user/auth/address data with independent lifecycle               |
 | Product Service | Microservice                  | Owns product/inventory logic and data independently                  |
+| Order Service   | Microservice                  | Owns cart/order logic and state transitions                          |
+| Payment Service | Microservice                  | Owns payment lifecycle and external payment integration              |
+| Notification Service | Microservice             | Owns notification logs and event-driven notification workflows       |
 
 ### 2.8 Service Composition Candidates
 
@@ -146,6 +160,8 @@ sequenceDiagram
     participant Gateway
     participant UserService
     participant ProductService
+    participant OrderService
+    participant PaymentService
 
     Client->>Gateway: POST /api/users/login
     Gateway->>UserService: Forward login request
@@ -156,6 +172,16 @@ sequenceDiagram
     Gateway->>ProductService: Forward product query
     ProductService-->>Gateway: Product list
     Gateway-->>Client: Product list response
+
+    Client->>Gateway: POST /api/orders/checkout
+    Gateway->>OrderService: Forward checkout request
+    OrderService-->>Gateway: Created order
+    Gateway-->>Client: Checkout response
+
+    Client->>Gateway: POST /api/payments/vnpay
+    Gateway->>PaymentService: Forward payment request
+    PaymentService-->>Gateway: Payment URL
+    Gateway-->>Client: Payment response
 ```
 
 ---
@@ -169,6 +195,9 @@ Service Contract specification for each service. Full OpenAPI specs:
 - [Gateway OpenAPI](api-specs/gateway.yaml)
 - [User Service OpenAPI](api-specs/user-service.yaml)
 - [Product Service OpenAPI](api-specs/product-service.yaml)
+- [Order Service OpenAPI](api-specs/order-service.yaml)
+- [Payment Service OpenAPI](api-specs/payment-service.yaml)
+- [Notification Service OpenAPI](api-specs/notification-service.yaml)
 
 **User Service:**
 

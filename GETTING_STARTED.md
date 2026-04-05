@@ -34,6 +34,9 @@ docker compose up --build
 curl http://localhost:8080/health   # Gateway
 curl http://localhost:5001/health   # User Service
 curl http://localhost:5002/health   # Product Service
+curl http://localhost:5003/health   # Order Service
+curl http://localhost:5004/health   # Payment Service
+curl http://localhost:5005/health   # Notification Service
 # Frontend UI:
 # http://localhost:3000
 ```
@@ -66,6 +69,9 @@ mid-project-416392272/
 │   ├── architecture.md
 │   ├── api-specs/
 │   │   ├── gateway.yaml
+│   │   ├── notification-service.yaml
+│   │   ├── order-service.yaml
+│   │   ├── payment-service.yaml
 │   │   ├── product-service.yaml
 │   │   └── user-service.yaml
 │   └── asset/
@@ -85,7 +91,19 @@ mid-project-416392272/
 │   │   ├── Dockerfile
 │   │   ├── readme.md
 │   │   └── src/
-│   └── product-service/
+│   ├── product-service/
+│   │   ├── Dockerfile
+│   │   ├── readme.md
+│   │   └── src/
+│   ├── order-service/
+│   │   ├── Dockerfile
+│   │   ├── readme.md
+│   │   └── src/
+│   ├── payment-service/
+│   │   ├── Dockerfile
+│   │   ├── readme.md
+│   │   └── src/
+│   └── notification-service/
 │       ├── Dockerfile
 │       ├── readme.md
 │       └── src/
@@ -113,9 +131,9 @@ mid-project-416392272/
 
 ### Phase 3: Implementation
 
-- [ ] Implement/extend endpoints in `user-service` and `product-service`
+- [ ] Implement/extend endpoints in user, product, order, payment, and notification services
 - [ ] Keep `GET /health` working in gateway and services
-- [ ] Configure gateway routing for `/api/users/*` and `/api/products/*`
+- [ ] Configure gateway routing for `/api/users/*`, `/api/products/*`, `/api/orders/*`, `/api/carts/*`, and `/api/payments/*`
 - [ ] Build and refine frontend flows
 
 ### Phase 4: Documentation & Finalization
@@ -164,6 +182,9 @@ Prompt templates: [`.ai/prompts/`](.ai/prompts/).
 main
  └── feature/user-service
  └── feature/product-service
+ └── feature/order-service
+ └── feature/payment-service
+ └── feature/notification-service
  └── feature/gateway-routing
  └── feature/frontend-ui
 ```

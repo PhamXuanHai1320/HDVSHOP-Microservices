@@ -2,233 +2,142 @@
 
 ## Overview
 
-`order-service` handles order and shopping cart management, including order creation, order status tracking, and cart operations.
+This service is responsible for order lifecycle and shopping cart domain features.
+
+- Business domain: cart management, checkout, order tracking, order cancellation, and internal payment status updates.
+- Owned data: carts, cart items, orders, and order items in PostgreSQL.
+- Exposed operations: health check, cart CRUD-like operations, order checkout/list/detail/cancel, and internal order endpoints for cross-service communication.
 
 ## Tech Stack
 
-- Node.js 20
-- Express 4
-- PostgreSQL (via `pg`)
-- Zod for input validation
-- Jest + Supertest for testing
+| Component     | Choice                           |
+| ------------- | -------------------------------- |
+| Language      | Node.js 20                       |
+| Framework     | Express 4                        |
+| Database      | PostgreSQL                       |
+| Key Libraries | pg, axios, zod                   |
+| Testing       | Jest, Supertest                  |
 
-## Endpoints
+## Getting Started
 
-### Health Check
-- `GET /health` → service health check
+### Prerequisites
 
-### Order Endpoints
-- `POST /api/orders/checkout` → create order from current user's cart
-- `GET /api/orders` → list current user's orders
-- `GET /api/orders/:id` → get order by ID
-- `POST /api/orders/:id/cancel` → cancel pending order
+- Docker Desktop
+- Git
+- Node.js 20 (only required for standalone local run)
 
-### Cart Endpoints
-- `GET /api/carts/:userId` → get user's cart with items
-- `POST /api/carts/items` → add item to cart
-- `PATCH /api/carts/:itemId` → update cart item quantity (set/delta/action)
-- `PATCH /api/carts/:itemId/increase` → increase item quantity by 1
-- `PATCH /api/carts/:itemId/decrease` → decrease item quantity by 1
-- `DELETE /api/carts/:itemId` → remove cart item
-- `DELETE /api/carts/:userId/clear` → clear entire cart
+### Quick Start
 
-### Internal Endpoints
-- `PATCH /api/internal/orders/:id/payment-status` → update payment status from payment-service
-- `GET /api/internal/orders/:id` → fetch order data for internal services
-
-### Authentication Notes
-- Order-service does not verify JWT directly.
-- User identity is provided by API Gateway via headers: `x-user-id`, `x-user-role`, `x-user-email`.
-
-## Environment Variables
-
-Required environment variables in `.env`:
-
-```
-DB_HOST=db
-DB_PORT=5432
-DB_NAME=mydb
-DB_USER=admin
-DB_PASSWORD=changeme
-PORT=5003
-NODE_ENV=production
+```bash
+# From project root
+docker compose up --build order-service
 ```
 
-## Setup & Installation
+Verify the service is running:
+
+```bash
+curl http://localhost:5003/health
+```
+
+Expected response:
+
+```json
+{ "status": "ok" }
+```
 
 ### Local Development
 
 ```bash
-# Install dependencies
+# Run standalone (without Docker)
+cd services/order-service
 npm install
-
-# Run in development mode (with hot reload)
 npm run dev
-
-# Run tests
-npm run test
-
-# Run in production mode
-npm start
 ```
 
-### Docker
-
-Build and run with Docker Compose:
+### Run Tests
 
 ```bash
-docker compose up --build
-```
-
-The service will be available at `http://localhost:5003` and through the API Gateway at `http://localhost:8080/api/orders` and `http://localhost:8080/api/carts`.
-
-## Database Schema
-
-The service uses PostgreSQL with the following tables:
-
-### carts
-- `id` (INT, PRIMARY KEY)
-- `user_id` (INT, NOT NULL)
-- `created_at` (TIMESTAMP)
-
-### cart_items
-- `id` (INT, PRIMARY KEY)
-- `cart_id` (INT, FOREIGN KEY → carts.id)
-- `product_id` (INT, NOT NULL)
-- `quantity` (INT, NOT NULL)
-- `unit_price` (DECIMAL)
-- `created_at` (TIMESTAMP)
-
-### orders
-- `id` (INT, PRIMARY KEY)
-- `user_id` (INT, NOT NULL)
-- `final_amount` (DECIMAL)
-- `payment_method_id` (INT, NOT NULL)
-- `status` (VARCHAR, DEFAULT 'PENDING')
-- `shipping_address_id` (INT, NOT NULL)
-- `created_at` (TIMESTAMP)
-- `updated_at` (TIMESTAMP)
-
-### order_items
-- `id` (INT, PRIMARY KEY)
-- `order_id` (INT, FOREIGN KEY → orders.id)
-- `product_id` (INT, NOT NULL)
-- `quantity` (INT, NOT NULL)
-- `unit_price` (DECIMAL)
-- `product_name` (VARCHAR)
-- `total_price` (DECIMAL)
-- `created_at` (TIMESTAMP)
-
-## API Examples
-
-### Checkout
-
-```bash
-curl -X POST http://localhost:5003/api/orders/checkout \
-  -H "x-user-id: 1" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "user_id": 1,
-    "shipping_address_id": 1,
-    "payment_method": "QR"
-  }'
-```
-
-### Add Item to Cart
-
-```bash
-curl -X POST http://localhost:5003/api/carts/items \
-  -H "x-user-id: 1" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "user_id": 1,
-    "product_id": 1,
-    "quantity": 2
-  }'
-```
-
-### Update Cart Item Quantity
-
-```bash
-curl -X PATCH http://localhost:5003/api/carts/5 \
-  -H "x-user-id: 1" \
-  -H "Content-Type: application/json" \
-  -d '{"action": "increase"}'
-```
-
-### Cancel Order
-
-```bash
-curl -X POST http://localhost:5003/api/orders/1/cancel \
-  -H "x-user-id: 1"
-```
-
-### Legacy Payload Reference (for init/debug only)
-
-```json
-{
-    "user_id": 1,
-    "final_amount": 250.00,
-    "payment_method_id": 1,
-    "items": [
-      {
-        "product_id": 1,
-        "quantity": 2,
-        "unit_price": 100.00,
-        "product_name": "Widget A",
-        "total_price": 200.00
-      },
-      {
-        "product_id": 2,
-        "quantity": 1,
-        "unit_price": 50.00,
-        "product_name": "Widget B",
-        "total_price": 50.00
-      }
-    ]
-}
-```
-
-## Architecture Notes
-
-- **Microservice Pattern**: Service focuses on order and cart management
-- **Input Validation**: All inputs validated with Zod before processing
-- **Error Handling**: Comprehensive error handling for database and validation errors
-- **Database Connections**: Connection pooling via pg Pool for better performance
-- **Stateless**: Service is stateless and can be scaled horizontally
-
-## Testing
-
-Run the test suite:
-
-```bash
+cd services/order-service
 npm test
 ```
 
-Tests cover:
-- Health check endpoint
-- Input validation for order and cart operations
-- Order status updates
-- Error handling for non-existent resources
-- Pagination support
+## API Endpoints
 
-## Inter-Service Communication
+| Method | Endpoint                               | Description                                    |
+| ------ | -------------------------------------- | ---------------------------------------------- |
+| GET    | /health                                | Health check                                   |
+| POST   | /api/orders/checkout                   | Checkout current user cart and create order    |
+| GET    | /api/orders                            | List current user orders                       |
+| GET    | /api/orders/{id}                       | Get current user order by id                   |
+| POST   | /api/orders/{id}/cancel                | Cancel a pending order                         |
+| GET    | /api/carts/{userId}                    | Get cart by user id                            |
+| POST   | /api/carts/items                       | Add item to cart                               |
+| PATCH  | /api/carts/{itemId}                    | Update cart item quantity                      |
+| PATCH  | /api/carts/{itemId}/increase           | Increase cart item quantity by 1               |
+| PATCH  | /api/carts/{itemId}/decrease           | Decrease cart item quantity by 1               |
+| DELETE | /api/carts/{itemId}                    | Remove an item from cart                       |
+| DELETE | /api/carts/{userId}/clear              | Clear all cart items for user                  |
+| PATCH  | /api/internal/orders/{id}/payment-status | Update order payment status (internal)       |
+| GET    | /api/internal/orders/{id}              | Get order detail for internal services         |
 
-This service communicates with other services via the API Gateway:
+Full API specification: [docs/api-specs/order-service.yaml](../../docs/api-specs/order-service.yaml)
 
-- **With User Service**: Validate user_id, shipping addresses
-- **With Product Service**: Validate product_id and pricing
+## Authentication Context
 
-The service names are resolved via Docker Compose DNS:
-- `http://user-service:5001`
-- `http://product-service:5002`
+This service reads gateway-forwarded headers and stores them in request context middleware:
 
-## Service Health
+- `x-user-id`
+- `x-user-role`
+- `x-user-email`
 
-The `/health` endpoint is used by the API Gateway and Docker Compose to monitor service availability:
+These headers are used to identify the current user. Authorization is enforced by route middleware.
+
+## Environment Variables
+
+| Variable                           | Description                                  | Default                     |
+| ---------------------------------- | -------------------------------------------- | --------------------------- |
+| PORT                               | Service port                                 | 5003                        |
+| ORDER_DB_HOST                      | Database hostname                            | order-db                    |
+| ORDER_DB_PORT                      | Database port                                | 5432                        |
+| ORDER_DB_NAME                      | Database name                                | orderdb                     |
+| ORDER_DB_USER                      | Database username                            | admin                       |
+| ORDER_DB_PASSWORD                  | Database password                            | changeme                    |
+| PRODUCT_SERVICE_URL                | Product service base URL                     | http://product-service:5002 |
+| PAYMENT_SERVICE_URL                | Payment service base URL                     | http://payment-service:5004 |
+| ORDER_AUTO_CANCEL_MINUTES          | Minutes before pending orders are auto-cancelled | 2                      |
+| ORDER_AUTO_CANCEL_INTERVAL_SECONDS | Auto-cancel job interval in seconds          | 60                          |
+| ORDER_INTERNAL_SECRET              | Secret for internal order endpoints          | order_internal_secret_dev   |
+
+## Docker
 
 ```bash
-curl http://localhost:5003/health
-# Response: {"status": "ok"}
+# From the repository root
+docker compose up --build order-service
 ```
 
+The service listens on port `5003` and is reachable by other services via `http://order-service:5003` on the Compose network.
+
+## Gateway Access
+
+Expose this service through the gateway routes:
+
+- External path: `/api/orders/*`
+- Internal target: `http://order-service:5003/api/orders/*`
+- External path: `/api/carts/*`
+- Internal target: `http://order-service:5003/api/carts/*`
+
+## Database
+
+The service uses PostgreSQL. Schema and seed setup are initialized from [init.sql](init.sql).
+
+To initialize the database manually:
+
+```bash
+psql -U admin -d orderdb -f services/order-service/init.sql
+```
+
+## OpenAPI
+
+Specification file:
+
+- [docs/api-specs/order-service.yaml](../../docs/api-specs/order-service.yaml)

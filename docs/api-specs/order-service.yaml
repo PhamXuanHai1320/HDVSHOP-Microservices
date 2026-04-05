@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Order Service API
-  description: Order and cart management API.
+  description: Order and cart management API, including internal payment-status synchronization endpoints.
   version: 1.0.0
 
 servers:
@@ -56,6 +56,8 @@ paths:
           description: Order created
         "400":
           description: Invalid input
+        "401":
+          description: Missing user context
         "403":
           description: Forbidden
         "409":
@@ -70,6 +72,8 @@ paths:
       responses:
         "200":
           description: User orders
+        "401":
+          description: Missing user context
 
   /api/orders/{id}:
     get:
@@ -88,6 +92,8 @@ paths:
           description: Order detail
         "400":
           description: Invalid order id
+        "401":
+          description: Missing user context
         "403":
           description: Forbidden
         "404":
@@ -110,6 +116,8 @@ paths:
           description: Order cancelled
         "400":
           description: Invalid order id
+        "401":
+          description: Missing user context
         "403":
           description: Forbidden
         "404":
@@ -134,6 +142,8 @@ paths:
           description: Cart detail
         "400":
           description: Invalid user id
+        "401":
+          description: Missing user context
         "403":
           description: Forbidden
 
@@ -149,10 +159,8 @@ paths:
           application/json:
             schema:
               type: object
-              required: [user_id, product_id, quantity]
+              required: [product_id, quantity]
               properties:
-                user_id:
-                  type: integer
                 product_id:
                   type: integer
                 quantity:
@@ -162,6 +170,8 @@ paths:
           description: Added to cart
         "400":
           description: Invalid input
+        "401":
+          description: Missing user context
         "403":
           description: Forbidden
 
@@ -196,6 +206,8 @@ paths:
           description: Cart item updated
         "400":
           description: Invalid input
+        "401":
+          description: Missing user context
         "403":
           description: Forbidden
         "404":
@@ -217,6 +229,8 @@ paths:
           description: Cart item removed
         "400":
           description: Invalid item id
+        "401":
+          description: Missing user context
         "403":
           description: Forbidden
         "404":
@@ -237,6 +251,14 @@ paths:
       responses:
         "200":
           description: Increased quantity
+        "400":
+          description: Invalid item id
+        "401":
+          description: Missing user context
+        "403":
+          description: Forbidden
+        "404":
+          description: Cart item not found
 
   /api/carts/{itemId}/decrease:
     patch:
@@ -253,6 +275,14 @@ paths:
       responses:
         "200":
           description: Decreased quantity
+        "400":
+          description: Invalid item id
+        "401":
+          description: Missing user context
+        "403":
+          description: Forbidden
+        "404":
+          description: Cart item not found
 
   /api/carts/{userId}/clear:
     delete:
@@ -269,11 +299,19 @@ paths:
       responses:
         "200":
           description: Cart cleared
+        "400":
+          description: Invalid user id
+        "401":
+          description: Missing user context
+        "403":
+          description: Forbidden
 
   /api/internal/orders/{id}/payment-status:
     patch:
       summary: Internal endpoint to update payment status
       operationId: internalUpdateOrderPaymentStatus
+      security:
+        - internalSecretAuth: []
       parameters:
         - name: id
           in: path
@@ -294,13 +332,21 @@ paths:
       responses:
         "200":
           description: Status updated
+        "400":
+          description: Invalid order id or status
         "401":
           description: Unauthorized internal request
+        "404":
+          description: Order not found
+        "409":
+          description: Invalid order status transition
 
   /api/internal/orders/{id}:
     get:
       summary: Internal endpoint to get order by id
       operationId: internalGetOrder
+      security:
+        - internalSecretAuth: []
       parameters:
         - name: id
           in: path
@@ -310,8 +356,12 @@ paths:
       responses:
         "200":
           description: Internal order data
+        "400":
+          description: Invalid order id
         "401":
           description: Unauthorized internal request
+        "404":
+          description: Order not found
 
 components:
   securitySchemes:
@@ -319,3 +369,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+    internalSecretAuth:
+      type: apiKey
+      in: header
+      name: x-internal-secret

@@ -129,7 +129,9 @@ Inside Docker, the service listens on port `5002`.
 Expose this service via gateway routes:
 
 - external: `/api/products/*`
-- internal target: `http://product-service:5002/*`
+- internal target: `http://product-service:5002/products/*`
+- external: `/api/inventory/*`
+- internal target: `http://product-service:5002/inventory/*` (as currently configured in gateway)
 
 ## OpenAPI
 

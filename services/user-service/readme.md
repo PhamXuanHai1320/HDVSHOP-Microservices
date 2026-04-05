@@ -114,7 +114,7 @@ The service listens on port `5001` and is reachable by other services via `http:
 Expose this service through the gateway route:
 
 - External path: `/api/users/*`
-- Internal target: `http://user-service:5001/*`
+- Internal target: `http://user-service:5001/api/users/*`
 
 ## Database
 

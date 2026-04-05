@@ -1,168 +1,152 @@
 # Payment Service
 
-Payment microservice for processing and managing payment transactions.
+## Overview
 
-## Features
+This service is responsible for payment processing and payment gateway integration.
 
-- Payment creation and management
-- Payment status tracking
-- Transaction history
-- Database persistence using PostgreSQL
-- Input validation using Zod
-- RESTful API endpoints
-- Health check endpoint
+- Business domain: payment creation, payment confirmation/cancellation, VNPay payment flow, and payment callbacks.
+- Owned data: payments and payment webhook events in PostgreSQL.
+- Exposed operations: health check, user-facing payment endpoints, VNPay callback endpoints, and internal order event endpoints.
 
-## Setup
+## Tech Stack
 
-### Environment Variables
+| Component     | Choice                                                      |
+| ------------- | ----------------------------------------------------------- |
+| Language      | Node.js 20                                                  |
+| Framework     | Express 4                                                   |
+| Database      | PostgreSQL                                                  |
+| Key Libraries | pg, axios, zod, qs                                          |
+| Testing       | Jest, Supertest                                             |
 
-Create a `.env` file in the project root:
+## Getting Started
 
-```env
-# Database Configuration
-DB_HOST=db
-DB_PORT=5432
-DB_NAME=mydb
-DB_USER=admin
-DB_PASSWORD=changeme
+### Prerequisites
 
-# Service Configuration
-PORT=5004
-NODE_ENV=development
-```
+- Docker Desktop
+- Git
+- Node.js 20 (only required for standalone local run)
 
-### Installation
+### Quick Start
 
 ```bash
+# From project root
+docker compose up --build payment-service
+```
+
+Verify the service is running:
+
+```bash
+curl http://localhost:5004/health
+```
+
+Expected response:
+
+```json
+{ "status": "ok" }
+```
+
+### Local Development
+
+```bash
+# Run standalone (without Docker)
+cd services/payment-service
 npm install
-```
-
-### Running the Service
-
-Development:
-```bash
 npm run dev
 ```
 
-Production:
-```bash
-npm start
-```
-
-### Running Tests
+### Run Tests
 
 ```bash
+cd services/payment-service
 npm test
-```
-
-## Docker
-
-Build the image:
-```bash
-docker build -t payment-service .
-```
-
-Run the container:
-```bash
-docker run -p 5004:5004 --env-file .env payment-service
 ```
 
 ## API Endpoints
 
-### Health Check
-- `GET /health` - Service health status
+| Method | Endpoint                           | Description                                      |
+| ------ | ---------------------------------- | ------------------------------------------------ |
+| GET    | /health                            | Health check                                     |
+| GET    | /api/payments                      | List current user payments                       |
+| GET    | /api/payments/{id}                 | Get payment by id                                |
+| GET    | /api/payments/order/{orderId}      | List payments by order id                        |
+| POST   | /api/payments/order/{orderId}/retry| Retry VNPay payment for an order                 |
+| POST   | /api/payments/vnpay                | Generate VNPay payment URL                       |
+| POST   | /api/payments/cash                 | Create cash payment                              |
+| POST   | /api/payments/{id}/confirm         | Confirm payment                                  |
+| POST   | /api/payments/{id}/cancel          | Cancel payment                                   |
+| GET    | /api/payments/vnpay-return         | VNPay return callback                            |
+| GET    | /api/payments/vnpay-ipn            | VNPay IPN callback                               |
+| POST   | /api/events/order-created          | Handle order-created event (internal)            |
+| POST   | /api/events/order-cancelled        | Handle order-cancelled event (internal)          |
 
-### Payments
-- `GET /api/payments` - List current user's payments
-- `GET /api/payments/:id` - Get payment details by ID (current user)
-- `GET /api/payments/order/:orderId` - Get payments by order ID (current user)
-- `POST /api/payments/order/:orderId/retry` - Retry VNPay payment for order
-- `POST /api/payments/vnpay` - Generate VNPay payment URL
-- `POST /api/payments/cash` - Create cash payment
-- `POST /api/payments/:id/confirm` - Confirm payment as paid
-- `POST /api/payments/:id/cancel` - Cancel payment
+Full API specification: [docs/api-specs/payment-service.yaml](../../docs/api-specs/payment-service.yaml)
 
-### Payment Gateway Callbacks
-- `GET /api/payments/vnpay-return` - VNPay return URL callback
-- `GET /api/payments/vnpay-ipn` - VNPay IPN callback
+## Authentication Context
 
-### Internal Events
-- `POST /api/events/order-created` - Create payment from order-service event (internal secret)
-- `POST /api/events/order-cancelled` - Cancel pending payments by order event (internal secret)
+This service reads gateway-forwarded headers and uses them as request identity context:
 
-### Authentication Notes
-- Payment-service does not verify JWT directly.
-- User context is provided by API Gateway via headers: `x-user-id`, `x-user-role`, `x-user-email`.
+- `x-user-id`
+- `x-user-role`
+- `x-user-email`
 
-## Database Schema
+It also protects internal event routes with a shared secret.
 
-### Payments Table
-- `id` - Primary key
-- `order_id` - Reference to order
-- `user_id` - Reference to user
-- `method` - Payment method (e.g., bank_transfer, credit_card)
-- `provider` - Payment provider (default: VIETQR)
-- `total_amount` - Payment amount in VND
-- `status` - Payment status (PENDING, PROCESSING, COMPLETED, FAILED, REFUNDED)
-- `transaction_id` - External transaction identifier
-- `qr_content` - QR code content for VIETQR
-- `qr_image_url` - QR code image URL
-- `bank_bin` - Bank BIN code
-- `bank_account` - Bank account number
-- `account_name` - Account holder name
-- `customer_email` - Customer email address
-- `expired_at` - Payment expiration timestamp
-- `paid_at` - Payment completion timestamp
-- `fail_reason` - Reason for payment failure
-- `created_at` - Creation timestamp
-- `updated_at` - Last update timestamp
+## Environment Variables
 
-### Payment Webhook Events Table
-- `id` - Primary key
-- `payment_id` - Reference to payment (foreign key)
-- `provider_event_id` - Provider's event identifier (unique)
-- `provider` - Payment provider name
-- `payload` - Webhook payload (JSONB)
-- `signature` - Webhook signature for verification
-- `status` - Webhook processing status (RECEIVED, PROCESSING, PROCESSED, FAILED)
-- `processed_at` - Processing completion timestamp
-- `created_at` - Creation timestamp
+| Variable                 | Description                                 | Default                                                |
+| ------------------------ | ------------------------------------------- | ------------------------------------------------------ |
+| PORT                     | Service port                                | 5004                                                   |
+| PAYMENT_DB_HOST          | Database hostname                           | payment-db                                             |
+| PAYMENT_DB_PORT          | Database port                               | 5432                                                   |
+| PAYMENT_DB_NAME          | Database name                               | paymentdb                                              |
+| PAYMENT_DB_USER          | Database username                           | admin                                                  |
+| PAYMENT_DB_PASSWORD      | Database password                           | changeme                                               |
+| VNPAY_PAYMENT_URL        | VNPay payment endpoint                      | https://sandbox.vnpayment.vn/paymentv2/vpcpay.html    |
+| VNPAY_RETURN_URL         | VNPay return callback URL                   | http://localhost:5004/api/payments/vnpay-return       |
+| FRONTEND_RETURN_URL      | Frontend payment result URL                 | http://localhost:3000                                  |
+| VNPAY_TMN_CODE           | VNPay terminal code                         | -                                                      |
+| VNPAY_HASH_SECRET        | VNPay hash secret                           | -                                                      |
+| VNPAY_VERSION            | VNPay API version                           | 2.1.0                                                  |
+| VNPAY_COMMAND            | VNPay command                               | pay                                                    |
+| VNPAY_CURR_CODE          | VNPay currency code                         | VND                                                    |
+| VNPAY_LOCALE             | VNPay locale                                | vn                                                     |
+| VNPAY_ORDER_TYPE         | VNPay order type                            | other                                                  |
+| VNPAY_IP_ADDR_FALLBACK   | Fallback client IP for VNPay                | 127.0.0.1                                              |
+| INTERNAL_EVENT_SECRET    | Secret for incoming internal events         | order_internal_secret_dev                              |
+| ORDER_SERVICE_URL        | Order service base URL                      | http://order-service:5003                              |
+| ORDER_INTERNAL_SECRET    | Secret for calling order internal endpoints | order_internal_secret_dev                              |
+| NOTIFICATION_SERVICE_URL | Notification service base URL               | http://notification-service:3004                       |
 
-### Indexes
-- `idx_payments_order_id` - Order ID lookup
-- `idx_payments_user_id` - User ID lookup
-- `idx_payments_status` - Status filtering
-- `idx_payments_transaction_id` - Transaction ID lookup
-- `idx_payment_webhook_events_payment_id` - Payment webhook lookup
-- `idx_payment_webhook_events_provider` - Provider webhook lookup
+## Docker
 
-## Architecture
-
-```
-src/
-├── app.js                 # Express app setup
-├── server.js              # Server entry point
-├── config/
-│   ├── env.js             # Environment variables
-│   └── database.js        # Database connection
-├── middleware/
-│   ├── errorHandler.js    # Error handling
-│   └── validate.js        # Request validation
-├── routes/
-│   ├── healthRoutes.js    # Health check routes
-│   └── paymentRoutes.js   # Payment endpoints
-├── controllers/
-│   └── paymentController.js # Payment controller
-├── services/
-│   └── paymentService.js  # Payment business logic
-└── validators/
-    └── paymentValidator.js # Input validation schemas
+```bash
+# From the repository root
+docker compose up --build payment-service
 ```
 
-## Notes
+The service listens on port `5004` and is reachable by other services via `http://payment-service:5004` on the Compose network.
 
-- Service runs on port 5004 inside the container
-- Communicates with other services via Docker Compose DNS
-- Uses PostgreSQL for data persistence
-- Follows Express best practices and RESTful conventions
-- Implements comprehensive error handling and input validation
+## Gateway Access
+
+Expose this service through the gateway route:
+
+- External path: `/api/payments/*`
+- Internal target: `http://payment-service:5004/api/payments/*`
+
+Internal event endpoints are intended for service-to-service communication.
+
+## Database
+
+The service uses PostgreSQL. Schema and seed setup are initialized from [init.sql](init.sql).
+
+To initialize the database manually:
+
+```bash
+psql -U admin -d paymentdb -f services/payment-service/init.sql
+```
+
+## OpenAPI
+
+Specification file:
+
+- [docs/api-specs/payment-service.yaml](../../docs/api-specs/payment-service.yaml)

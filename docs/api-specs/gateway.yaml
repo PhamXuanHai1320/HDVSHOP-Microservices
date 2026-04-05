@@ -1,7 +1,17 @@
 openapi: 3.0.3
 info:
   title: API Gateway
-  description: Reverse proxy gateway routing to User Service and Product Service
+  description: |
+    Reverse proxy gateway routing to User, Product, Order, and Payment services.
+
+    Environment variables:
+    - GATEWAY_PORT (default: 8080)
+    - JWT_SECRET
+    - USER_SERVICE_URL (default: http://user-service:5001)
+    - PRODUCT_SERVICE_URL (default: http://product-service:5002)
+    - ORDER_SERVICE_URL (default: http://order-service:5003)
+    - PAYMENT_SERVICE_URL (default: http://payment-service:5004)
+    - NOTIFICATION_SERVICE_URL (default: http://notification-service:5005, reserved for notification proxy/integration)
   version: 1.0.0
 
 servers:
@@ -409,6 +419,254 @@ paths:
           description: Release successful
         "400":
           $ref: "#/components/responses/BadRequest"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  # ========== ORDER SERVICE ROUTES ==========
+  /api/orders:
+    get:
+      summary: List current user orders (protected)
+      operationId: proxyListOrders
+      parameters:
+        - in: header
+          name: Authorization
+          required: true
+          schema:
+            type: string
+            example: Bearer <jwt-token>
+      responses:
+        "200":
+          description: Orders list
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  /api/orders/checkout:
+    post:
+      summary: Checkout order from cart (protected)
+      operationId: proxyCheckoutOrder
+      parameters:
+        - in: header
+          name: Authorization
+          required: true
+          schema:
+            type: string
+            example: Bearer <jwt-token>
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                shipping_address_id:
+                  type: integer
+                payment_method:
+                  type: string
+                  enum: [QR, CASH]
+      responses:
+        "201":
+          description: Order created
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: Order or inventory conflict
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  /api/orders/{id}:
+    get:
+      summary: Get order detail (protected)
+      operationId: proxyGetOrderById
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+        - in: header
+          name: Authorization
+          required: true
+          schema:
+            type: string
+            example: Bearer <jwt-token>
+      responses:
+        "200":
+          description: Order detail
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  /api/orders/{id}/cancel:
+    post:
+      summary: Cancel order (protected)
+      operationId: proxyCancelOrder
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+        - in: header
+          name: Authorization
+          required: true
+          schema:
+            type: string
+            example: Bearer <jwt-token>
+      responses:
+        "200":
+          description: Order cancelled
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Cannot cancel in current state
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  /api/carts/{userId}:
+    get:
+      summary: Get user cart (protected)
+      operationId: proxyGetCart
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: integer
+        - in: header
+          name: Authorization
+          required: true
+          schema:
+            type: string
+            example: Bearer <jwt-token>
+      responses:
+        "200":
+          description: Cart detail
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  /api/carts/items:
+    post:
+      summary: Add cart item (protected)
+      operationId: proxyAddCartItem
+      parameters:
+        - in: header
+          name: Authorization
+          required: true
+          schema:
+            type: string
+            example: Bearer <jwt-token>
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [product_id, quantity]
+              properties:
+                product_id:
+                  type: integer
+                quantity:
+                  type: integer
+      responses:
+        "201":
+          description: Item added
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  # ========== PAYMENT SERVICE ROUTES ==========
+  /api/payments:
+    get:
+      summary: List current user payments (protected)
+      operationId: proxyListPayments
+      parameters:
+        - in: header
+          name: Authorization
+          required: true
+          schema:
+            type: string
+            example: Bearer <jwt-token>
+      responses:
+        "200":
+          description: Payments list
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  /api/payments/vnpay:
+    post:
+      summary: Generate VNPay payment URL (protected)
+      operationId: proxyGenerateVnpay
+      parameters:
+        - in: header
+          name: Authorization
+          required: true
+          schema:
+            type: string
+            example: Bearer <jwt-token>
+      responses:
+        "201":
+          description: Payment URL generated
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  /api/payments/cash:
+    post:
+      summary: Create cash payment (protected)
+      operationId: proxyCreateCashPayment
+      parameters:
+        - in: header
+          name: Authorization
+          required: true
+          schema:
+            type: string
+            example: Bearer <jwt-token>
+      responses:
+        "201":
+          description: Cash payment created
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  /api/payments/vnpay-return:
+    get:
+      summary: VNPay return callback (public)
+      operationId: proxyVnpayReturn
+      responses:
+        "302":
+          description: Redirect to frontend payment result page
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  /api/payments/vnpay-ipn:
+    get:
+      summary: VNPay IPN callback (public)
+      operationId: proxyVnpayIpn
+      responses:
+        "200":
+          description: Callback processed
         "502":
           $ref: "#/components/responses/BadGateway"
 
