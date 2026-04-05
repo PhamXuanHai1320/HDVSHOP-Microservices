@@ -73,6 +73,7 @@ Select patterns based on business/technical justifications from your analysis.
 - Each service has its own PostgreSQL database running on container port 5432
 - Host port mappings (5433→5432, 5434→5432, 5435→5432, 5436→5432, 5437→5432) are for host access only
 - Gateway injects authentication context headers: `x-user-id`, `x-user-role`, `x-user-email`
+- Notification Service is internal-only in this version and is not exposed as public `/api/notifications` routes through Gateway
 - All services implement `GET /health` endpoint
 
 ---

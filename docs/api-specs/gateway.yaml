@@ -3,7 +3,7 @@ info:
   title: API Gateway
   description: |
     Reverse proxy gateway routing to User, Product, Order, and Payment services,
-    with Notification service available for internal integration flows.
+    while Notification service is used only for internal integration flows.
 
     Environment variables:
     - GATEWAY_PORT (default: 8080)
@@ -12,7 +12,9 @@ info:
     - PRODUCT_SERVICE_URL (default: http://product-service:5002)
     - ORDER_SERVICE_URL (default: http://order-service:5003)
     - PAYMENT_SERVICE_URL (default: http://payment-service:5004)
-    - NOTIFICATION_SERVICE_URL (default: http://notification-service:5005, reserved for notification proxy/integration)
+    - NOTIFICATION_SERVICE_URL (default: http://notification-service:5005, used for internal service-to-service integration only)
+
+    This gateway version does not expose public /api/notifications routes.
   version: 1.0.0
 
 servers:
