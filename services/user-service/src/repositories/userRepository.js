@@ -5,11 +5,11 @@ const createUserRepository = (db) => {
         await db.query(`
       CREATE TABLE IF NOT EXISTS users (
         id SERIAL PRIMARY KEY,
-        name VARCHAR(120) NOT NULL,
+        name VARCHAR(255) NOT NULL,
         email VARCHAR(255) UNIQUE NOT NULL,
-        age INTEGER NOT NULL CHECK (age >= 0),
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        password VARCHAR(255) NOT NULL,
+        role VARCHAR(50) DEFAULT 'user',
+        created_at TIMESTAMP DEFAULT NOW()
       );
     `);
     };
@@ -18,21 +18,21 @@ const createUserRepository = (db) => {
         id: row.id,
         name: row.name,
         email: row.email,
-        age: row.age,
-        createdAt: row.created_at,
-        updatedAt: row.updated_at
+        password: row.password,
+        role: row.role,
+        createdAt: row.created_at
     });
 
     const list = async () => {
         const result = await db.query(
-            "SELECT id, name, email, age, created_at, updated_at FROM users ORDER BY id ASC"
+            "SELECT id, name, email, password, role, created_at FROM users ORDER BY id ASC"
         );
         return result.rows.map(toUser);
     };
 
     const getById = async (id) => {
         const result = await db.query(
-            "SELECT id, name, email, age, created_at, updated_at FROM users WHERE id = $1",
+            "SELECT id, name, email, password, role, created_at FROM users WHERE id = $1",
             [id]
         );
 
@@ -46,11 +46,11 @@ const createUserRepository = (db) => {
     const create = async (input) => {
         const result = await db.query(
             `
-      INSERT INTO users (name, email, age)
-      VALUES ($1, $2, $3)
-      RETURNING id, name, email, age, created_at, updated_at
+      INSERT INTO users (name, email, password, role)
+      VALUES ($1, $2, $3, $4)
+      RETURNING id, name, email, password, role, created_at
       `,
-            [input.name, input.email, input.age]
+            [input.name, input.email, input.password, input.role || "user"]
         );
 
         return toUser(result.rows[0]);
@@ -61,7 +61,8 @@ const createUserRepository = (db) => {
         const next = {
             name: input.name ?? current.name,
             email: input.email ?? current.email,
-            age: input.age ?? current.age
+            password: input.password ?? current.password,
+            role: input.role ?? current.role
         };
 
         const result = await db.query(
@@ -69,12 +70,12 @@ const createUserRepository = (db) => {
       UPDATE users
       SET name = $1,
           email = $2,
-          age = $3,
-          updated_at = NOW()
-      WHERE id = $4
-      RETURNING id, name, email, age, created_at, updated_at
+          password = $3,
+          role = $4
+      WHERE id = $5
+      RETURNING id, name, email, password, role, created_at
       `,
-            [next.name, next.email, next.age, id]
+            [next.name, next.email, next.password, next.role, id]
         );
 
         return toUser(result.rows[0]);

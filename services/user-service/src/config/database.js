@@ -2,6 +2,7 @@ const { Pool } = require("pg");
 const env = require("./env");
 
 const pool = new Pool({
+    application_name: "user-service",
     user: env.dbUser,
     password: env.dbPassword,
     host: env.dbHost,
