@@ -118,6 +118,88 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  # ========== INVENTORY ENDPOINTS ==========
+  /inventory/hold:
+    post:
+      summary: Hold products for order
+      operationId: holdInventory
+      description: Reserve products for a customer order, preventing others from purchasing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InventoryHoldRequest"
+      responses:
+        "200":
+          description: Products held successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          description: Insufficient inventory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/responses/Conflict"
+
+  /inventory/lock:
+    post:
+      summary: Lock products for order
+      operationId: lockInventory
+      description: Finalize inventory lock after payment confirmation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InventoryLockRequest"
+      responses:
+        "200":
+          description: Products locked successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          description: Lock conflict - hold expired or product unavailable
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: Hold reservation expired
+
+  /inventory/release:
+    post:
+      summary: Release locked products
+      operationId: releaseInventory
+      description: Release inventory lock if order is cancelled or failed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InventoryReleaseRequest"
+      responses:
+        "200":
+          description: Products released successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
 components:
   parameters:
     XProductIdHeader:
@@ -255,6 +337,86 @@ components:
         weight:
           type: string
 
+    InventoryHoldRequest:
+      type: object
+      description: Request to hold products for an order
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              product_id:
+                type: integer
+                minimum: 1
+              quantity:
+                type: integer
+                minimum: 1
+      required:
+        - items
+
+    InventoryLockRequest:
+      type: object
+      description: Request to lock held products after payment
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              product_id:
+                type: integer
+                minimum: 1
+              quantity:
+                type: integer
+                minimum: 1
+      required:
+        - items
+
+    InventoryReleaseRequest:
+      type: object
+      description: Request to release locked inventory
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              product_id:
+                type: integer
+                minimum: 1
+              quantity:
+                type: integer
+                minimum: 1
+      required:
+        - items
+
+    InventoryResponse:
+      type: object
+      description: Inventory operation response
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Inventory held successfully
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  product_id:
+                    type: integer
+                  quantity:
+                    type: integer
+                  status:
+                    type: string
+                    enum: [held, locked, released]
+
   responses:
     BadRequest:
       description: Bad request - validation error
@@ -278,3 +440,17 @@ components:
               error:
                 type: string
                 example: Product not found
+
+    Conflict:
+      description: Conflict - inventory unavailable
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+              available:
+                type: integer
+              requested:
+                type: integer

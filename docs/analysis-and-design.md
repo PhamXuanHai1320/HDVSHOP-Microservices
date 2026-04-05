@@ -1,122 +1,217 @@
-# Microservices System - Analysis and Design
+# Analysis and Design — Business Process Automation Solution
 
-## 1. Problem Statement
+> **Goal**: Analyze a specific business process and design a service-oriented automation solution (SOA/Microservices).
+> Scope: 4-6 week assignment - focus on **one business process**, not an entire system.
 
-- Domain: E-commerce account and delivery profile management.
-- Core problem: Provide centralized authentication and personal shipping address management behind a gateway.
-- Actors:
-  - Guest user (register, login)
-  - Authenticated user (view profile, manage addresses)
-  - Admin user (view user list)
-- Scope in this implementation:
-  - API Gateway
-  - User Service
-  - PostgreSQL schema for users and shipping addresses
+**References:**
 
-## 2. Service-Oriented Analysis
+1. _Service-Oriented Architecture: Analysis and Design for Services and Microservices_ - Thomas Erl (2nd Edition)
+2. _Microservices Patterns: With Examples in Java_ - Chris Richardson
+3. _Bai tap - Phat trien phan mem huong dich vu_ - Hung Dang (available in Vietnamese)
 
-### 2.1 Business Process Decomposition
+---
 
-| Step | Activity         | Actor              | Description                     |
-| ---- | ---------------- | ------------------ | ------------------------------- |
-| 1    | Register account | Guest              | Submit name, email, password    |
-| 2    | Login            | Guest              | Get JWT token                   |
-| 3    | Access profile   | Authenticated user | Get own user profile            |
-| 4    | Manage addresses | Authenticated user | Add/list/get shipping addresses |
-| 5    | View user list   | Admin              | Query users for administration  |
+## Part 1 — Analysis Preparation
 
-### 2.2 Entity Identification
+### 1.1 Business Process Definition
 
-| Entity             | Main Attributes                                      | Owner Service |
-| ------------------ | ---------------------------------------------------- | ------------- |
-| users              | id, name, email, password, role, created_at          | user-service  |
-| shipping_addresses | id, user_id, name, phone, email, address, timestamps | user-service  |
+Describe or diagram the high-level Business Process to be automated.
 
-### 2.3 Candidate Services
+- **Domain**: E-commerce (badminton/sports shop)
+- **Business Process**: User account, authentication, profile, shipping address, and product browsing
+- **Actors**: Guest, Authenticated User, Admin
+- **Scope**: Frontend -> Gateway -> User Service/Product Service with separate databases
 
-- gateway: Security and routing boundary for backend APIs.
-- user-service: User authentication, profile retrieval, address operations.
+**Process Diagram:**
 
-## 3. Service-Oriented Design
+Reference diagram file in [docs/asset](asset):
 
-### 3.1 Service Inventory
+- Suggested file: `docs/asset/business-process-flow.png`
 
-| Service      | Responsibility                                | Type    |
-| ------------ | --------------------------------------------- | ------- |
-| gateway      | JWT verification, request routing, throttling | Utility |
-| user-service | User and address business logic               | Entity  |
+### 1.2 Existing Automation Systems
 
-### 3.2 Service Capabilities
+List existing systems, databases, or legacy logic related to this process.
 
-| Capability            | Method | Endpoint                  |
-| --------------------- | ------ | ------------------------- |
-| Register              | POST   | /api/users/register       |
-| Login                 | POST   | /api/users/login          |
-| Get current user      | GET    | /api/users/me             |
-| Get all users (admin) | GET    | /api/users/all            |
-| Add address           | POST   | /api/users/addresses      |
-| List addresses        | GET    | /api/users/addresses      |
-| Get address by id     | GET    | /api/users/addresses/{id} |
-| Health                | GET    | /health                   |
+| System Name               | Type              | Current Role                           | Interaction Method   |
+| ------------------------- | ----------------- | -------------------------------------- | -------------------- |
+| Frontend (React)          | Web client        | Login/register and product browsing UI | HTTP via API Gateway |
+| API Gateway (Express)     | Integration layer | Routing, JWT check, rate limiting      | REST proxy           |
+| User Service (Express)    | Microservice      | User auth, profile, addresses          | REST + PostgreSQL    |
+| Product Service (Express) | Microservice      | Product catalog and inventory          | REST + PostgreSQL    |
 
-### 3.3 Interaction Pattern
+### 1.3 Non-Functional Requirements
+
+Non-functional requirements serve as input for identifying Utility Service and Microservice Candidates in step 2.7.
+
+| Requirement  | Description                                                                               |
+| ------------ | ----------------------------------------------------------------------------------------- |
+| Performance  | Gateway should handle burst traffic and protect services with rate limiting (`200/15min`) |
+| Security     | JWT-based auth for protected routes; role-based access for admin endpoints                |
+| Scalability  | Services are independently deployable and can be scaled per service in Docker/K8s         |
+| Availability | Each service exposes `GET /health`; gateway returns standardized upstream errors          |
+
+---
+
+## Part 2 — REST/Microservices Modeling
+
+### 2.1 Decompose Business Process & 2.2 Filter Unsuitable Actions
+
+Decompose the process from 1.1 into granular actions. Mark actions unsuitable for service encapsulation.
+
+| #   | Action                              | Actor              | Description                                 | Suitable? |
+| --- | ----------------------------------- | ------------------ | ------------------------------------------- | --------- |
+| 1   | Register account                    | Guest              | Submit name/email/password                  | ✅        |
+| 2   | Login                               | Guest              | Validate credentials and issue JWT          | ✅        |
+| 3   | View own profile                    | Authenticated User | Read current user profile                   | ✅        |
+| 4   | Add shipping address                | Authenticated User | Create delivery address                     | ✅        |
+| 5   | List shipping addresses             | Authenticated User | Read owned addresses                        | ✅        |
+| 6   | View one shipping address           | Authenticated User | Read address by id (owned only)             | ✅        |
+| 7   | View all users                      | Admin              | Read user list for administration           | ✅        |
+| 8   | Approve suspicious account manually | Admin              | Human decision workflow outside current app | ❌        |
+
+> Actions marked ❌: manual-only, require human judgment, or cannot be encapsulated as a service.
+
+### 2.3 Entity Service Candidates
+
+Identify business entities and group reusable (agnostic) actions into Entity Service Candidates.
+
+| Entity          | Service Candidate | Agnostic Actions                                |
+| --------------- | ----------------- | ----------------------------------------------- |
+| User            | User Service      | register, login, get profile, list users        |
+| ShippingAddress | User Service      | add address, list addresses, get address by id  |
+| Product         | Product Service   | list products, get product detail, CRUD product |
+| Inventory       | Product Service   | check/update stock                              |
+
+### 2.4 Task Service Candidate
+
+Group process-specific (non-agnostic) actions into a Task Service Candidate.
+
+| Non-agnostic Action                                                            | Task Service Candidate |
+| ------------------------------------------------------------------------------ | ---------------------- |
+| Authenticate and attach identity headers to downstream requests                | API Gateway            |
+| Route `/api/users/*`, `/api/products/*`, `/api/inventory/*` to proper services | API Gateway            |
+
+### 2.5 Identify Resources
+
+Map entities/processes to REST URI Resources.
+
+| Entity / Process     | Resource URI                |
+| -------------------- | --------------------------- |
+| Service health       | `/health`                   |
+| User register        | `/api/users/register`       |
+| User login           | `/api/users/login`          |
+| Current user profile | `/api/users/me`             |
+| User list (admin)    | `/api/users/all`            |
+| Shipping addresses   | `/api/users/addresses`      |
+| One shipping address | `/api/users/addresses/{id}` |
+| Products             | `/api/products`             |
+| One product          | `/api/products/{id}`        |
+| Inventory            | `/api/inventory`            |
+
+### 2.6 Associate Capabilities with Resources and Methods
+
+| Service Candidate | Capability           | Resource                    | HTTP Method  |
+| ----------------- | -------------------- | --------------------------- | ------------ |
+| User Service      | Register             | `/api/users/register`       | POST         |
+| User Service      | Login                | `/api/users/login`          | POST         |
+| User Service      | Get profile          | `/api/users/me`             | GET          |
+| User Service      | List users           | `/api/users/all`            | GET          |
+| User Service      | Add address          | `/api/users/addresses`      | POST         |
+| User Service      | List addresses       | `/api/users/addresses`      | GET          |
+| User Service      | Get address by id    | `/api/users/addresses/{id}` | GET          |
+| Product Service   | List products        | `/api/products`             | GET          |
+| Product Service   | Get product by id    | `/api/products/{id}`        | GET          |
+| Product Service   | Create product       | `/api/products`             | POST         |
+| Product Service   | Update product       | `/api/products/{id}`        | PUT          |
+| Product Service   | Delete product       | `/api/products/{id}`        | DELETE       |
+| Product Service   | Inventory operations | `/api/inventory/*`          | GET/POST/PUT |
+
+### 2.7 Utility Service & Microservice Candidates
+
+Based on Non-Functional Requirements (1.3) and Processing Requirements, identify cross-cutting utility logic or logic requiring high autonomy/performance.
+
+| Candidate       | Type (Utility / Microservice) | Justification                                                        |
+| --------------- | ----------------------------- | -------------------------------------------------------------------- |
+| API Gateway     | Utility                       | Centralized routing, auth, rate limiting, and cross-cutting concerns |
+| User Service    | Microservice                  | Owns user/auth/address data with independent lifecycle               |
+| Product Service | Microservice                  | Owns product/inventory logic and data independently                  |
+
+### 2.8 Service Composition Candidates
+
+Interaction diagram showing how Service Candidates collaborate to fulfill the business process.
 
 ```mermaid
 sequenceDiagram
-        participant C as Client
-        participant GW as Gateway
-        participant US as User Service
-        participant DB as PostgreSQL
+    participant Client
+    participant Gateway
+    participant UserService
+    participant ProductService
 
-        C->>GW: POST /api/users/login
-        GW->>US: Forward request
-        US->>DB: Validate credentials
-        DB-->>US: User row
-        US-->>GW: JWT + user payload
-        GW-->>C: Login response
+    Client->>Gateway: POST /api/users/login
+    Gateway->>UserService: Forward login request
+    UserService-->>Gateway: JWT + user data
+    Gateway-->>Client: Login response
 
-        C->>GW: GET /api/users/me (Bearer token)
-        GW->>GW: Verify JWT and add x-user-* headers
-        GW->>US: Forward request
-        US->>DB: Query profile
-        DB-->>US: Profile
-        US-->>GW: Profile
-        GW-->>C: Profile
+    Client->>Gateway: GET /api/products
+    Gateway->>ProductService: Forward product query
+    ProductService-->>Gateway: Product list
+    Gateway-->>Client: Product list response
 ```
 
-### 3.4 Data Ownership Boundary
+---
 
-- user-service owns all write/read access to `users` and `shipping_addresses`.
-- gateway does not persist domain data.
+## Part 3 — Service-Oriented Design
 
-## 4. API Specifications
+### 3.1 Uniform Contract Design
 
-- [docs/api-specs/gateway.yaml](api-specs/gateway.yaml)
-- [docs/api-specs/user-service.yaml](api-specs/user-service.yaml)
+Service Contract specification for each service. Full OpenAPI specs:
 
-## 5. Data Model
+- [Gateway OpenAPI](api-specs/gateway.yaml)
+- [User Service OpenAPI](api-specs/user-service.yaml)
+- [Product Service OpenAPI](api-specs/product-service.yaml)
 
-`users`
+**User Service:**
 
-- id (SERIAL, PK)
-- name (VARCHAR)
-- email (VARCHAR, UNIQUE)
-- password (VARCHAR, hashed)
-- role (VARCHAR, default `user`)
-- created_at (TIMESTAMP)
+| Endpoint                    | Method | Media Type         | Response Codes             |
+| --------------------------- | ------ | ------------------ | -------------------------- |
+| `/api/users/register`       | POST   | `application/json` | `201`, `400`               |
+| `/api/users/login`          | POST   | `application/json` | `200`, `401`               |
+| `/api/users/me`             | GET    | `application/json` | `200`, `401`, `404`        |
+| `/api/users/all`            | GET    | `application/json` | `200`, `401`, `403`        |
+| `/api/users/addresses`      | POST   | `application/json` | `201`, `400`, `401`        |
+| `/api/users/addresses`      | GET    | `application/json` | `200`, `401`               |
+| `/api/users/addresses/{id}` | GET    | `application/json` | `200`, `400`, `401`, `404` |
 
-`shipping_addresses`
+**Product Service:**
 
-- id (SERIAL, PK)
-- user_id (FK -> users.id, ON DELETE CASCADE)
-- name, phone, email, address
-- created_at, updated_at
+| Endpoint         | Method | Media Type         | Response Codes      |
+| ---------------- | ------ | ------------------ | ------------------- |
+| `/products`      | GET    | `application/json` | `200`               |
+| `/products/{id}` | GET    | `application/json` | `200`, `404`        |
+| `/products`      | POST   | `application/json` | `201`, `400`        |
+| `/products/{id}` | PUT    | `application/json` | `200`, `400`, `404` |
+| `/products/{id}` | DELETE | `application/json` | `200`, `404`        |
 
-## 6. Non-Functional Requirements
+### 3.2 Service Logic Design
 
-| Requirement   | Current Design                                           |
-| ------------- | -------------------------------------------------------- |
-| Security      | JWT verification in gateway, role checks for admin route |
-| Reliability   | Health endpoints, centralized error handling             |
-| Performance   | Rate limiting at gateway (200 requests per 15 minutes)   |
-| Deployability | Docker Compose with single command startup               |
+Internal processing flow for each service.
+
+**User Service:**
+
+```mermaid
+flowchart TD
+    A[Receive Request] --> B{Validate input/token}
+    B -->|Valid| C[(User DB query or update)]
+    B -->|Invalid| D[Return 4xx Error]
+    C --> E[Return JSON response]
+```
+
+**Product Service:**
+
+```mermaid
+flowchart TD
+    A[Receive Request] --> B{Validate payload}
+    B -->|Valid| C[(Product DB query or update)]
+    B -->|Invalid| D[Return 4xx Error]
+    C --> E[Return JSON response]
+```

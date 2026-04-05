@@ -1,70 +1,97 @@
 # System Architecture
 
-## 1. Overview
+> This document is completed **after** [Analysis and Design](analysis-and-design.md).
+> Based on the Service Candidates and Non-Functional Requirements identified there, select appropriate architecture patterns and design the deployment architecture.
 
-This project implements a microservices backend for user account flows using:
+**References:**
 
-- `gateway` as the single public API entry point.
-- `user-service` for user authentication and shipping addresses.
-- `db` (PostgreSQL) for user-service persistent storage.
+1. _Service-Oriented Architecture: Analysis and Design for Services and Microservices_ — Thomas Erl (2nd Edition)
+2. _Microservices Patterns: With Examples in Java_ — Chris Richardson
+3. _Bài tập — Phát triển phần mềm hướng dịch vụ_ — Hung Dang (available in Vietnamese)
 
-Current focus of this repository is gateway + user-service behavior.
+---
 
-## 2. Architecture Style
+## 1. Pattern Selection
 
-- Microservices architecture
-- API Gateway pattern
-- Database-per-service (user-service owns its PostgreSQL schema)
-- Synchronous REST communication over Docker Compose network
+Select patterns based on business/technical justifications from your analysis.
 
-## 3. System Components
+| Pattern                      | Selected? | Business/Technical Justification                                                                  |
+| ---------------------------- | --------- | ------------------------------------------------------------------------------------------------- |
+| API Gateway                  | ✅ Yes    | Single entry point for frontend; centralizes JWT verification, rate limiting, and request routing |
+| Database per Service         | ✅ Yes    | Each service owns its data; allows independent scaling and schema evolution                       |
+| Shared Database              | ❌ No     | Violates microservice autonomy principle                                                          |
+| Saga                         | ❌ No     | Current scope does not require cross-service distributed transactions                             |
+| Event-driven / Message Queue | ❌ No     | Not required for current synchronous REST-based flows                                             |
+| CQRS                         | ❌ No     | Not needed for current read/write patterns                                                        |
+| Circuit Breaker              | ❌ No     | Not implemented in current version; could be added for resilience                                 |
+| Service Registry / Discovery | ✅ Yes    | Docker Compose DNS provides automatic service discovery by service names                          |
 
-| Component    | Responsibility                           | Tech Stack             | Port |
-| ------------ | ---------------------------------------- | ---------------------- | ---- |
-| Frontend     | User interface (placeholder static app)  | Nginx static           | 3000 |
-| Gateway      | Routing, JWT verification, rate limiting | Node.js + Express      | 8080 |
-| User Service | User auth, profile, addresses            | Node.js + Express + pg | 5001 |
-| Database     | User data persistence                    | PostgreSQL 16          | 5432 |
+> Reference: _Microservices Patterns_ — Chris Richardson, chapters on decomposition, data management, and communication patterns.
 
-## 4. Communication Pattern
+---
 
-- Frontend -> Gateway (HTTP)
-- Gateway -> User Service (HTTP)
-- User Service -> PostgreSQL (SQL)
-- Service discovery uses Docker Compose DNS names:
-  - `http://user-service:5001`
-  - `db:5432`
+## 2. System Components
 
-## 5. Data Flow
+| Component            | Responsibility                           | Tech Stack                                | Port (Host→Container) |
+| -------------------- | ---------------------------------------- | ----------------------------------------- | --------------------- |
+| **Frontend**         | Login/register/home/product browsing UI  | React + Vite + CSS                        | 3000                  |
+| **Gateway**          | Routing, JWT verification, rate limiting | Node.js + Express + http-proxy-middleware | 8080                  |
+| **User Service**     | User auth, profile, shipping addresses   | Node.js + Express + PostgreSQL            | 5001                  |
+| **Product Service**  | Product catalog and inventory operations | Node.js + Express + PostgreSQL            | 5002                  |
+| **User Database**    | User and address data persistence        | PostgreSQL 16                             | 5433→5432             |
+| **Product Database** | Product and inventory data persistence   | PostgreSQL 16                             | 5434→5432             |
 
-Typical authenticated flow:
+**Port Mapping Explanation:**
 
-1. Client logs in via `POST /api/users/login` on gateway.
-2. Gateway forwards to user-service.
-3. User-service validates credentials and returns JWT.
-4. Client calls private endpoints with `Authorization: Bearer <token>`.
-5. Gateway verifies token and injects `x-user-id`, `x-user-role`, `x-user-email` headers.
-6. User-service authorizes request and accesses PostgreSQL.
+- Service ports (3000, 8080, 5001, 5002) are direct container ports
+- Database write ports: **5433** (host) maps to **5432** (container) for User Database
+- Database write ports: **5434** (host) maps to **5432** (container) for Product Database
+- Within Docker Compose network, services connect using DNS names (e.g., `user-db:5432`)
 
-## 6. Architecture Diagram
+---
+
+## 3. Communication
+
+### Inter-service Communication Matrix
+
+| From → To           | User Service             | Product Service          | Gateway                  | User DB          | Product DB       |
+| ------------------- | ------------------------ | ------------------------ | ------------------------ | ---------------- | ---------------- |
+| **Frontend**        | —                        | —                        | ✅ HTTP (port 3000→8080) | —                | —                |
+| **Gateway**         | ✅ HTTP (port 8080→5001) | ✅ HTTP (port 8080→5002) | —                        | —                | —                |
+| **User Service**    | —                        | —                        | —                        | ✅ SQL (via DNS) | —                |
+| **Product Service** | —                        | —                        | —                        | —                | ✅ SQL (via DNS) |
+
+**Notes:**
+
+- Services communicate via **Docker Compose DNS names** (e.g., `http://user-service:5001`, `postgresql://user-db:5432`)
+- Each service has its own PostgreSQL database running on container port 5432
+- Host port mappings (5433→5432, 5434→5432) are for direct database access from host machine only
+- Gateway injects authentication context headers: `x-user-id`, `x-user-role`, `x-user-email`
+- All services implement `GET /health` endpoint
+
+---
+
+## 4. Architecture Diagram
 
 ```mermaid
 graph LR
-        U[Client] --> FE[Frontend :3000]
-        FE --> GW[API Gateway :8080]
-        U --> GW
-        GW --> US[User Service :5001]
-        US --> DB[(PostgreSQL :5432)]
+    U[User] --> FE[Frontend<br/>3000]
+    FE --> GW[API Gateway<br/>8080]
+    GW --> US[User Service<br/>5001]
+    GW --> PS[Product Service<br/>5002]
+    US --> UDB[(User DB<br/>Container 5432<br/>Host 5433)]
+    PS --> PDB[(Product DB<br/>Container 5432<br/>Host 5434)]
 ```
 
-## 7. Deployment
+---
 
-- Containers are orchestrated with Docker Compose.
-- Startup command: `docker compose up --build`.
-- Database initialization script is mounted from `services/user-service/init.sql`.
+## 5. Deployment
 
-## 8. Fault Handling Notes
-
-- Gateway returns `502` for upstream connection errors (`ECONNREFUSED`).
-- Gateway has global rate limiting (`200 requests / 15 minutes`).
-- User-service uses centralized error responses.
+- All services containerized with Docker
+- Orchestrated via Docker Compose
+- Single command: `docker compose up --build`
+- Database initialization scripts mounted from:
+  - `services/user-service/init.sql`
+  - `services/product-service/init.sql`
+- Environment configuration via `.env` file
+- Health checks available at `GET /health` for each service

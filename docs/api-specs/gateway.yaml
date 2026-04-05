@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: API Gateway
-  description: Reverse proxy gateway for user-service routes.
+  description: Reverse proxy gateway routing to User Service and Product Service
   version: 1.0.0
 
 servers:
@@ -11,143 +11,404 @@ servers:
 paths:
   /health:
     get:
-      /api/users/register:
-        post:
-          summary: Register user (public)
-          operationId: proxyRegister
-          responses:
-            "201":
-              description: Created
-            "400":
-              $ref: "#/components/responses/BadRequest"
-
-      /api/users/login:
-        post:
-          summary: Login user (public)
-          operationId: proxyLogin
-          responses:
-            "200":
-              description: Login success
-            "401":
-              $ref: "#/components/responses/Unauthorized"
-
-      /api/users/me:
-
-          summary: Get current user profile (protected)
-          operationId: proxyGetMe
-          parameters:
-            - in: header
-              name: Authorization
-              required: true
-              schema:
-                type: string
-                example: Bearer <jwt-token>
-      - in: path
-        name: path
-              description: Profile
-        schema:
-          type: string
-            "502":
-              $ref: "#/components/responses/BadGateway"
-
-      /api/users/all:
-        get:
-          summary: Get users list (admin)
-          operationId: proxyGetUsers
-          parameters:
-            - in: header
-              name: Authorization
-              required: true
-              schema:
-                type: string
-                example: Bearer <jwt-token>
-          responses:
-            "200":
-              description: Users list
-            "401":
-              $ref: "#/components/responses/Unauthorized"
-            "403":
-              $ref: "#/components/responses/Forbidden"
-            "502":
-              $ref: "#/components/responses/BadGateway"
-
-      /api/users/addresses:
-      - in: header
-          summary: Add address (protected)
-          operationId: proxyAddAddress
-          parameters:
-            - in: header
-              name: Authorization
-              required: true
-              schema:
-                type: string
-                example: Bearer <jwt-token>
-        schema:
-    get:
-              description: Address created
-            "401":
-              $ref: "#/components/responses/Unauthorized"
-            "502":
-              $ref: "#/components/responses/BadGateway"
-        get:
-          summary: List addresses (protected)
-          operationId: proxyListAddresses
-          parameters:
-            - in: header
-              name: Authorization
-              required: true
-              schema:
-                type: string
-                example: Bearer <jwt-token>
-          responses:
-            "200":
-              description: Addresses list
-      operationId: proxyUsersGet
+      summary: Health check
+      operationId: healthCheck
       responses:
         "200":
-          description: Proxied success response
+          description: Gateway is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
 
-      /api/users/addresses/{id}:
-        get:
-          summary: Get address by id (protected)
-          operationId: proxyGetAddressById
-          parameters:
-            - in: header
-              name: Authorization
-              required: true
+  # ========== USER SERVICE ROUTES ==========
+  /api/users/register:
+    post:
+      summary: Register user (public)
+      operationId: proxyRegister
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
               schema:
-                type: string
-                example: Bearer <jwt-token>
-            - in: path
-              name: id
-              required: true
-              schema:
-                type: integer
-          $ref: "#/components/responses/Unauthorized"
-            "200":
-              description: Address detail
-            "400":
-              $ref: "#/components/responses/BadRequest"
-    put:
-      summary: Proxy to user-service PUT endpoints
-            "404":
-              $ref: "#/components/responses/NotFound"
-      operationId: proxyUsersPut
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  /api/users/login:
+    post:
+      summary: Login user (public)
+      operationId: proxyLogin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
       responses:
         "200":
-          description: Proxied success response
+          description: Login success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "502":
           $ref: "#/components/responses/BadGateway"
-    delete:
-      summary: Proxy to user-service DELETE endpoints
-      operationId: proxyUsersDelete
+
+  /api/users/me:
+    get:
+      summary: Get current user profile (protected)
+      operationId: proxyGetMe
+      parameters:
+        - in: header
+          name: Authorization
+          required: true
+          schema:
+            type: string
+            example: Bearer <jwt-token>
       responses:
-        "204":
-          description: Proxied delete response
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  /api/users/all:
+    get:
+      summary: Get users list (admin only)
+      operationId: proxyGetUsers
+      parameters:
+        - in: header
+          name: Authorization
+          required: true
+          schema:
+            type: string
+            example: Bearer <jwt-token>
+      responses:
+        "200":
+          description: Users list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  /api/users/addresses:
+    post:
+      summary: Add shipping address (protected)
+      operationId: proxyAddAddress
+      parameters:
+        - in: header
+          name: Authorization
+          required: true
+          schema:
+            type: string
+            example: Bearer <jwt-token>
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddressRequest"
+      responses:
+        "201":
+          description: Address created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddressResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+    get:
+      summary: List user addresses (protected)
+      operationId: proxyListAddresses
+      parameters:
+        - in: header
+          name: Authorization
+          required: true
+          schema:
+            type: string
+            example: Bearer <jwt-token>
+      responses:
+        "200":
+          description: Addresses list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Address"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  /api/users/addresses/{id}:
+    get:
+      summary: Get address by id (protected)
+      operationId: proxyGetAddressById
+      parameters:
+        - in: header
+          name: Authorization
+          required: true
+          schema:
+            type: string
+            example: Bearer <jwt-token>
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Address detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddressResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  # ========== PRODUCT SERVICE ROUTES ==========
+  /api/products:
+    get:
+      summary: List all products
+      operationId: proxyListProducts
+      responses:
+        "200":
+          description: Products list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+    post:
+      summary: Create product
+      operationId: proxyCreateProduct
+      parameters:
+        - in: header
+          name: Authorization
+          required: false
+          schema:
+            type: string
+            example: Bearer <jwt-token>
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductCreate"
+      responses:
+        "201":
+          description: Product created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  /api/products/{id}:
+    get:
+      summary: Get product by id
+      operationId: proxyGetProduct
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Product detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+    put:
+      summary: Update product
+      operationId: proxyUpdateProduct
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - in: header
+          name: Authorization
+          required: false
+          schema:
+            type: string
+            example: Bearer <jwt-token>
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductUpdate"
+      responses:
+        "200":
+          description: Product updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+    delete:
+      summary: Delete product
+      operationId: proxyDeleteProduct
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - in: header
+          name: Authorization
+          required: false
+          schema:
+            type: string
+            example: Bearer <jwt-token>
+      responses:
+        "204":
+          description: Product deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  # ========== INVENTORY SERVICE ROUTES ==========
+  /api/inventory/hold:
+    post:
+      summary: Hold products for order
+      operationId: proxyHoldInventory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                items:
+                  type: array
+      responses:
+        "200":
+          description: Hold successful
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  /api/inventory/lock:
+    post:
+      summary: Lock products for order
+      operationId: proxyLockInventory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                items:
+                  type: array
+      responses:
+        "200":
+          description: Lock successful
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "502":
+          $ref: "#/components/responses/BadGateway"
+
+  /api/inventory/release:
+    post:
+      summary: Release locked products
+      operationId: proxyReleaseInventory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                items:
+                  type: array
+      responses:
+        "200":
+          description: Release successful
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "502":
           $ref: "#/components/responses/BadGateway"
 
@@ -159,8 +420,14 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
-    BadGateway:
-      description: Upstream service unavailable
+    Forbidden:
+      description: Forbidden - insufficient permissions
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFound:
+      description: Resource not found
       content:
         application/json:
           schema:
@@ -171,14 +438,8 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
-    Forbidden:
-      description: Forbidden
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/ErrorResponse"
-    NotFound:
-      description: Not found
+    BadGateway:
+      description: Upstream service unavailable or error
       content:
         application/json:
           schema:
@@ -196,3 +457,154 @@ components:
         code:
           type: string
           nullable: true
+
+    RegisterRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            id:
+              type: integer
+            email:
+              type: string
+            token:
+              type: string
+
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    AddressRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        address:
+          type: string
+
+    AddressResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        user_id:
+          type: integer
+        name:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        address:
+          type: string
+
+    Address:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        phone:
+          type: string
+        address:
+          type: string
+
+    Product:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        import_price:
+          type: number
+        export_price:
+          type: number
+        quantity:
+          type: integer
+        color:
+          type: string
+        category_id:
+          type: integer
+        brand_id:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+
+    ProductCreate:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        import_price:
+          type: number
+        export_price:
+          type: number
+        quantity:
+          type: integer
+
+    ProductUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        quantity:
+          type: integer
+        export_price:
+          type: number

@@ -1,118 +1,38 @@
-# 🧩 Microservices Assignment Starter Template
+# HDVSHOP Microservices
 
-This repository is a **starter template** for building a microservices-based system. Use it as a base for your group assignment.
+[![Stars](https://img.shields.io/github/stars/hungdn1701/microservices-assignment-starter?style=social)](https://github.com/hungdn1701/microservices-assignment-starter/stargazers)
+[![Forks](https://img.shields.io/github/forks/hungdn1701/microservices-assignment-starter?style=social)](https://github.com/hungdn1701/microservices-assignment-starter/network/members)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-> **Technology-agnostic**: You are free to choose any programming language, framework, or database for each service.
+> Microservices system for an online badminton store, including user management, product catalog, API gateway routing, and a frontend client.
 
----
-
-## 👥 Team Members
-
-| Name             | Student ID | Role | Contribution |
-| ---------------- | ---------- | ---- | ------------ |
-| Nguyễn Văn Huy   | B22DCCN392 | -    | -            |
-| Nguyễn Tuấn Hưng | B22DCCN416 | -    | -            |
-| Phạm Xuân Hải    | B22DCCN272 | -    | -            |
+> **New to this repo?** See [`GETTING_STARTED.md`](GETTING_STARTED.md) for setup instructions and workflow guide.
 
 ---
 
-## 📁 Project Structure
+## Team Members
 
-```
-microservices-assignment-starter/
-├── README.md                       # This file — project overview
-├── .env.example                    # Environment variable template
-├── docker-compose.yml              # Multi-container orchestration
-├── Makefile                        # Common development commands
-│
-├── docs/                           # 📖 Documentation
-│   ├── analysis-and-design.md      # System analysis & service design
-│   ├── architecture.md             # Architecture overview & diagrams
-│   ├── asset/                      # Images, diagrams, visual assets
-│   └── api-specs/                  # OpenAPI 3.0 specifications
-│       ├── gateway.yaml
-│       └── user-service.yaml
-│
-├── frontend/                       # 🖥️ Frontend application
-│   ├── Dockerfile
-│   ├── readme.md
-│   └── src/
-│
-├── gateway/                        # 🚪 API Gateway / reverse proxy
-│   ├── Dockerfile
-│   ├── readme.md
-│   └── src/
-│
-├── services/                       # ⚙️ Backend microservices
-│   └── user-service/
-│       ├── Dockerfile
-│       ├── readme.md
-│       └── src/
-│
-├── scripts/                        # 🔧 Utility scripts
-│   └── init.sh
-│
-├── .ai/                            # 🤖 AI-assisted development
-│   ├── AGENTS.md                   # Agent instructions (source of truth)
-│   ├── vibe-coding-guide.md        # Hướng dẫn vibe coding
-│   └── prompts/                    # Reusable prompt templates
-│       ├── new-service.md
-│       ├── api-endpoint.md
-│       ├── create-dockerfile.md
-│       ├── testing.md
-│       └── debugging.md
-│
-├── .github/copilot-instructions.md # GitHub Copilot instructions
-├── .cursorrules                    # Cursor AI instructions
-├── .windsurfrules                  # Windsurf AI instructions
-└── CLAUDE.md                       # Claude Code instructions
-```
+| Name             | Student ID | Role      | Contribution                    |
+| ---------------- | ---------- | --------- | ------------------------------- |
+| Nguyễn Văn Huy   | B22DCCN392 | Developer | User service, Gateway, frontend |
+| Nguyễn Tuấn Hưng | B22DCCN416 | Developer | -                               |
+| Phạm Xuân Hải    | B22DCCN272 | Developer | Product service, frontend       |
 
 ---
 
-## 🚀 Getting Started
+## Business Process
 
-### Prerequisites
+This project automates the core flow of an online sports shop:
 
-- [Docker Desktop](https://docs.docker.com/get-docker/) (includes Docker Compose)
-- [Git](https://git-scm.com/)
-- An AI coding tool (recommended): [GitHub Copilot](https://github.com/features/copilot), [Cursor](https://cursor.sh), [Windsurf](https://codeium.com/windsurf), or [Claude Code](https://docs.anthropic.com/en/docs/claude-code)
-
-### Quick Start
-
-```bash
-# 1. Clone this repository
-git clone https://github.com/hungdn1701/microservices-assignment-starter.git
-cd microservices-assignment-starter
-
-# 2. Initialize the project
-bash scripts/init.sh
-# Or manually:
-cp .env.example .env
-
-# 3. Build and run all services
-docker compose up --build
-
-# 4. Verify services are running
-curl http://localhost:8080   # Gateway
-curl http://localhost:5001   # User Service
-curl http://localhost:3000   # Frontend
-```
-
-### Using Make (optional)
-
-```bash
-make help      # Show all available commands
-make init      # Initialize project
-make up        # Build and start all services
-make down      # Stop all services
-make logs      # View logs
-make clean     # Remove everything
-```
+- Users register/login and manage profile and shipping addresses
+- Customers browse product catalog and product details
+- Frontend sends requests through a single API Gateway
+- Gateway routes traffic to `user-service` and `product-service`
+- Each backend service owns its own PostgreSQL database
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
 ```mermaid
 graph LR
@@ -120,104 +40,53 @@ graph LR
     FE --> GW[API Gateway :8080]
     GW --> US[User Service :5001]
     GW --> PS[Product Service :5002]
-    US --> UDB[(User DB)]
-    PS --> PDB[(Product DB)]
+    US --> UDB[(User Database)]
+    PS --> PDB[(Product Database)]
 ```
 
-- **Frontend** → User interface, communicates only with the Gateway
-- **Gateway** → Routes requests to appropriate backend services
-- **Services** → Independent microservices, each with their own database
-- **Communication** → REST APIs over Docker Compose network
+| Component           | Responsibility                                          | Tech Stack                                | Port |
+| ------------------- | ------------------------------------------------------- | ----------------------------------------- | ---- |
+| **Frontend**        | UI for login/register/home/product screens              | React + Vite + CSS                        | 3000 |
+| **Gateway**         | Single entry point, routing, auth checks, rate limiting | Node.js + Express + http-proxy-middleware | 8080 |
+| **User Service**    | Authentication, profile, shipping addresses             | Node.js + Express + PostgreSQL            | 5001 |
+| **Product Service** | Product catalog and inventory endpoints                 | Node.js + Express + PostgreSQL            | 5002 |
 
-Database isolation in Docker Compose:
-
-- `user-service` → `user-db` (`USER_DB_*` variables)
-- `product-service` → `product-db` (`PRODUCT_DB_*` variables)
-
-> 📖 Full architecture documentation: [`docs/architecture.md`](docs/architecture.md)
+> Full documentation: [`docs/architecture.md`](docs/architecture.md) · [`docs/analysis-and-design.md`](docs/analysis-and-design.md)
 
 ---
 
-## 🤖 AI-Assisted Development (Vibe Coding)
+## Getting Started
 
-This repo is pre-configured for **AI-powered development**. Each AI tool auto-loads its instruction file:
+```bash
+# Clone and initialize
+git clone <your-repo-url>
+cd mid-project-416392272
+cp .env.example .env
 
-| Tool           | Config File                       |
-| -------------- | --------------------------------- |
-| GitHub Copilot | `.github/copilot-instructions.md` |
-| Cursor         | `.cursorrules`                    |
-| Claude Code    | `CLAUDE.md`                       |
-| Windsurf       | `.windsurfrules`                  |
+# Build and run
+docker compose up --build
+```
 
-All instruction files point to [`.ai/AGENTS.md`](.ai/AGENTS.md) as the single source of truth.
-Ready-to-use prompt templates are in [`.ai/prompts/`](.ai/prompts/).
+### Verify
 
-> 📖 Full guide (Vietnamese): [`.ai/vibe-coding-guide.md`](.ai/vibe-coding-guide.md)
-
----
-
-## 📋 Recommended Workflow
-
-### Phase 1: Analysis & Design
-
-- [ ] Read and understand this starter template
-- [ ] Choose your business domain and use case
-- [ ] Document analysis in [`docs/analysis-and-design.md`](docs/analysis-and-design.md)
-- [ ] Design system architecture in [`docs/architecture.md`](docs/architecture.md)
-
-### Phase 2: API Design
-
-- [ ] Define APIs using OpenAPI 3.0 in [`docs/api-specs/`](docs/api-specs/)
-- [ ] Include all endpoints, request/response schemas
-- [ ] Review API design with the team
-
-### Phase 3: Implementation
-
-- [ ] Choose tech stack for each service (can be different per service!)
-- [ ] Update Dockerfiles for each service
-- [ ] Implement `GET /health` endpoint in every service
-- [ ] Implement business logic and API endpoints
-- [ ] Configure API Gateway routing
-- [ ] Build frontend UI
-
-### Phase 4: Testing & Documentation
-
-- [ ] Write unit and integration tests
-- [ ] Verify `docker compose up --build` starts everything
-- [ ] Update service `readme.md` files
-- [ ] Update this `README.md` with your project details
+```bash
+curl http://localhost:8080/health   # Gateway
+curl http://localhost:5001/health   # User Service
+curl http://localhost:5002/health   # Product Service
+```
 
 ---
 
-## 🧪 Development Guidelines
+## API Documentation
 
-- **Health checks**: Every service MUST expose `GET /health` → `{"status": "ok"}`
-- **Environment**: Use `.env` for configuration, never hardcode secrets
-- **Networking**: Services communicate via Docker Compose DNS (use service names, not `localhost`)
-- **API specs**: Keep OpenAPI specs in sync with implementation
-- **Git workflow**: Use branches, write meaningful commit messages, commit often
+- [Gateway — OpenAPI Spec](docs/api-specs/gateway.yaml)
+- [User Service — OpenAPI Spec](docs/api-specs/user-service.yaml)
+- [Product Service — OpenAPI Spec](docs/api-specs/product-service.yaml)
 
 ---
 
-## 👩‍🏫 Assignment Submission Checklist
+## License
 
-- [ ] `README.md` updated with team info, service descriptions, and usage instructions
-- [ ] All services start with `docker compose up --build`
-- [ ] Every service has a working `GET /health` endpoint
-- [ ] API documentation complete in `docs/api-specs/`
-- [ ] Architecture documented in `docs/architecture.md`
-- [ ] Analysis and design documented in `docs/analysis-and-design.md`
-- [ ] Each service has its own `readme.md`
-- [ ] Code is clean, organized, and follows chosen language conventions
-- [ ] Tests are included and passing
+This project uses the [MIT License](LICENSE).
 
----
-
-## Author
-
-This template was created by **Hung Dang**.
-
-- Email: hungdn@ptit.edu.vn
-- GitHub: [hungdn1701](https://github.com/hungdn1701)
-
-Good luck! 💪🚀
+> Template by [Hung Dang](https://github.com/hungdn1701) · [Template guide](GETTING_STARTED.md)
