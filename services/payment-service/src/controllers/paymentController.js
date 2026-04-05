@@ -44,6 +44,14 @@ const formatPaymentResponse = (payment) => {
         }
     }
 
+    // Keep backward compatibility for clients expecting payment_link/payment_url.
+    if (formatted.qr_content && !formatted.payment_link) {
+        formatted.payment_link = formatted.qr_content;
+    }
+    if (formatted.qr_content && !formatted.payment_url) {
+        formatted.payment_url = formatted.qr_content;
+    }
+
     return formatted;
 };
 
@@ -58,6 +66,12 @@ const getGatewayUser = (req) => {
     const email = req.headers["x-user-email"] || null;
     const role = req.headers["x-user-role"] || null;
     return { id, email, role };
+};
+
+const buildFrontendPaymentResultUrl = (query) => {
+    const base = String(FRONTEND_RETURN_URL || "http://localhost:3000").replace(/\/+$/, "");
+    const target = base.endsWith("/payment-result") ? base : `${base}/payment-result`;
+    return `${target}?${query}`;
 };
 
 const getAllPayments = async (req, res) => {
@@ -335,7 +349,9 @@ const vnpayReturn = async (req, res) => {
 
         const status = result?.payment?.status || "UNKNOWN";
         const orderId = String(result?.payment?.order_id || extractOrderIdFromTxnRef(req.query?.vnp_TxnRef));
-        const redirectUrl = `${FRONTEND_RETURN_URL}?payment_status=${encodeURIComponent(status)}&order_id=${encodeURIComponent(orderId || "")}`;
+        const redirectUrl = buildFrontendPaymentResultUrl(
+            `payment_status=${encodeURIComponent(status)}&order_id=${encodeURIComponent(orderId || "")}`
+        );
         return res.redirect(302, redirectUrl);
     } catch (error) {
         console.error("[VNPAY RETURN] Failed:", {
@@ -347,7 +363,9 @@ const vnpayReturn = async (req, res) => {
         });
 
         const orderId = extractOrderIdFromTxnRef(req.query?.vnp_TxnRef);
-        const failedRedirectUrl = `${FRONTEND_RETURN_URL}?payment_status=FAILED&order_id=${encodeURIComponent(orderId || "")}&error=${encodeURIComponent(error.message || "Payment failed")}`;
+        const failedRedirectUrl = buildFrontendPaymentResultUrl(
+            `payment_status=FAILED&order_id=${encodeURIComponent(orderId || "")}&error=${encodeURIComponent(error.message || "Payment failed")}`
+        );
         return res.redirect(302, failedRedirectUrl);
     }
 };

@@ -11,9 +11,21 @@ dotenv.config();
 const app = express();
 const port = Number(process.env.GATEWAY_PORT || 8080);
 
+const corsOptions = {
+    origin: true,
+    credentials: true,
+    methods: ["GET", "HEAD", "PUT", "PATCH", "POST", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "x-internal-secret", "x-user-id", "x-user-role", "x-user-email"],
+    optionsSuccessStatus: 204,
+};
+
 if (process.env.NODE_ENV !== "production") {
     app.use(morgan("dev"));
 }
+
+// Always run CORS before any middleware that may terminate requests (e.g. rate limit).
+app.use(cors(corsOptions));
+app.options("*", cors(corsOptions));
 
 app.use(
     rateLimit({
@@ -21,14 +33,13 @@ app.use(
         max: 200,
         standardHeaders: true,
         legacyHeaders: false,
+        skip: (req) => req.method === "OPTIONS",
         message: {
             success: false,
             error: "Qua nhieu yeu cau, vui long thu lai sau."
         }
     })
 );
-
-app.use(cors());
 
 app.get("/health", (req, res) => {
     res.status(200).json({ status: "ok" });

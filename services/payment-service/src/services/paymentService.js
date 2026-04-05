@@ -129,7 +129,7 @@ const verifyVnpaySignature = (queryParams) => {
 
 const updateOrderStatus = async ({ orderId, status }) => {
     await axios.patch(
-        `${ORDER_SERVICE_URL}/internal/orders/${orderId}/payment-status`,
+        `${ORDER_SERVICE_URL}/api/internal/orders/${orderId}/payment-status`,
         { status },
         {
             timeout: 10000,
@@ -142,7 +142,7 @@ const updateOrderStatus = async ({ orderId, status }) => {
 
 const emitPaymentSuccessEvent = async ({ payment, transactionId }) => {
     await axios.post(
-        `${NOTIFICATION_SERVICE_URL}/api/events/payment-success`,
+        `${NOTIFICATION_SERVICE_URL}/api/notifications/events/payment-success`,
         {
             user_id: payment.user_id,
             order_id: payment.order_id,
@@ -161,7 +161,7 @@ const emitPaymentSuccessEvent = async ({ payment, transactionId }) => {
 };
 
 const getOrderInternal = async (orderId) => {
-    const response = await axios.get(`${ORDER_SERVICE_URL}/internal/orders/${orderId}`, {
+    const response = await axios.get(`${ORDER_SERVICE_URL}/api/internal/orders/${orderId}`, {
         timeout: 10000,
         headers: {
             "x-internal-secret": ORDER_INTERNAL_SECRET,

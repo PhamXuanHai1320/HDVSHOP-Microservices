@@ -133,7 +133,7 @@ const checkout = async (req, res) => {
 
         try {
             await axios.post(
-                `${PRODUCT_SERVICE_URL}/api/products/events/order-created-lock`,
+                `${PRODUCT_SERVICE_URL}/products/inventory/hold`,
                 {
                     order_id: order.id,
                     items: itemsToInsert,
@@ -156,7 +156,7 @@ const checkout = async (req, res) => {
 
             return res.status(409).json({
                 success: false,
-                error: "Inventory lock failed",
+                error: "Inventory hold failed",
                 details: inventoryError.response?.data?.error || inventoryError.message,
             });
         }

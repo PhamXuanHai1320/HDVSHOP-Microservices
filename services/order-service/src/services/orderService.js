@@ -36,15 +36,19 @@ const paymentMethodToId = (method) => (method === "CASH" ? 2 : 1);
 const canAccessUser = (reqUserId, targetUserId) => Number(reqUserId) === Number(targetUserId);
 
 const getProductById = async (productId) => {
-    const response = await axios.get(`${PRODUCT_SERVICE_URL}/api/products/${productId}`, {
+    const response = await axios.get(`${PRODUCT_SERVICE_URL}/products/${productId}`, {
         timeout: 10000,
     });
 
-    if (!response.data?.success || !response.data?.data) {
+    // Product service may return either:
+    // 1) wrapped payload: { success: true, data: {...} }
+    // 2) plain object: { id, name, ... }
+    const payload = response.data?.data ?? response.data;
+    if (!payload || typeof payload !== "object" || !payload.id) {
         throw new Error(`Product ${productId} not found`);
     }
 
-    return response.data.data;
+    return payload;
 };
 
 const getProductUnitPrice = (product) => {
@@ -146,7 +150,7 @@ const restoreProductInventoryByOrder = async ({ orderId }) => {
     }
 
     await axios.post(
-        `${PRODUCT_SERVICE_URL}/api/products/events/order-cancelled-unlock`,
+        `${PRODUCT_SERVICE_URL}/products/inventory/release`,
         {
             order_id: parsedOrderId,
             items: itemsResult.rows,
@@ -162,6 +166,41 @@ const restoreProductInventoryByOrder = async ({ orderId }) => {
     return { unlocked_count: itemsResult.rowCount };
 };
 
+const lockProductInventoryByOrder = async ({ orderId }) => {
+    const parsedOrderId = toPositiveInt(orderId);
+    if (!parsedOrderId) {
+        return { locked_count: 0 };
+    }
+
+    const itemsResult = await pool.query(
+        `SELECT product_id, quantity
+         FROM order_items
+         WHERE order_id = $1
+         ORDER BY id ASC`,
+        [parsedOrderId]
+    );
+
+    if (itemsResult.rowCount === 0) {
+        return { locked_count: 0 };
+    }
+
+    await axios.post(
+        `${PRODUCT_SERVICE_URL}/products/inventory/lock`,
+        {
+            order_id: parsedOrderId,
+            items: itemsResult.rows,
+        },
+        {
+            headers: {
+                "x-internal-secret": ORDER_INTERNAL_SECRET,
+            },
+            timeout: 10000,
+        }
+    );
+
+    return { locked_count: itemsResult.rowCount };
+};
+
 module.exports = {
     toPositiveInt,
     toPositiveNumber,
@@ -174,4 +213,5 @@ module.exports = {
     getCartItems,
     removeOrderItemsFromCartAfterPaid,
     restoreProductInventoryByOrder,
+    lockProductInventoryByOrder,
 };

@@ -1,7 +1,11 @@
 const pool = require("../config/database");
 const { handleError } = require("../middleware/errorHandler");
 const { toPositiveInt } = require("../services/orderService");
-const { removeOrderItemsFromCartAfterPaid, restoreProductInventoryByOrder } = require("../services/orderService");
+const {
+    removeOrderItemsFromCartAfterPaid,
+    restoreProductInventoryByOrder,
+    lockProductInventoryByOrder,
+} = require("../services/orderService");
 
 const updateOrderPaymentStatus = async (req, res) => {
     try {
@@ -55,13 +59,19 @@ const updateOrderPaymentStatus = async (req, res) => {
             [status, orderId]
         );
 
-        if (status === "CANCELLED") {
+        if (status === "CANCELLED" || status === "FAILED") {
             try {
                 await restoreProductInventoryByOrder({ orderId });
             } catch (restoreError) {
-                console.error("Restore product inventory failed after internal cancel:", restoreError.message);
+                console.error("Restore product inventory failed after internal cancel/fail:", restoreError.message);
             }
         } else if (status === "PAID") {
+            try {
+                await lockProductInventoryByOrder({ orderId });
+            } catch (lockError) {
+                console.error("Lock product inventory failed after paid:", lockError.message);
+            }
+
             try {
                 await removeOrderItemsFromCartAfterPaid({ orderId });
             } catch (cartError) {

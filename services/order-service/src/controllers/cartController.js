@@ -52,19 +52,16 @@ const getCartByUser = async (req, res) => {
 
 const addCartItem = async (req, res) => {
     try {
-        const parsedUserId = toPositiveInt(req.body.user_id);
+        // Use authenticated user ID from token, not body
+        const parsedUserId = req.user.id;
         const parsedProductId = toPositiveInt(req.body.product_id);
         const parsedQuantity = toPositiveInt(req.body.quantity);
 
-        if (!parsedUserId || !parsedProductId || !parsedQuantity) {
+        if (!parsedProductId || !parsedQuantity) {
             return res.status(400).json({
                 success: false,
-                error: "user_id, product_id and quantity must be positive integers",
+                error: "product_id and quantity must be positive integers",
             });
-        }
-
-        if (!canAccessUser(req.user.id, parsedUserId)) {
-            return res.status(403).json({ success: false, error: "You are not allowed to modify this cart" });
         }
 
         const product = await getProductById(parsedProductId);
