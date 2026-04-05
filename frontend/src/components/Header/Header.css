@@ -1,0 +1,150 @@
+/**
+ * Header.css - Stylesheet cho Header component
+ */
+
+.header {
+  background: var(--surface-strong);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.header-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Brand / Logo */
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+  text-decoration: none;
+  color: var(--text);
+}
+
+.header-brand:hover {
+  opacity: 0.8;
+}
+
+.logo-icon {
+  color: var(--brand);
+  flex-shrink: 0;
+}
+
+.logo-text {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: var(--brand-deep);
+}
+
+/* Navigation */
+.header-nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* Navigation Buttons */
+.header-nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.header-nav-btn:hover {
+  background: var(--bg-accent);
+  color: var(--brand);
+}
+
+.header-nav-btn:active {
+  transform: scale(0.95);
+}
+
+.header-nav-btn-label {
+  display: none; /* Ẩn label trên mobile */
+}
+
+/* Cart Button */
+.header-nav-btn--cart {
+  color: var(--brand);
+}
+
+.header-nav-btn--cart:hover {
+  background: rgba(232, 93, 4, 0.1);
+}
+
+/* Order Button */
+.header-nav-btn--order {
+  color: var(--muted);
+}
+
+.header-nav-btn--order:hover {
+  color: var(--text);
+}
+
+/* Logout Button */
+.header-nav-btn--logout {
+  color: var(--muted);
+}
+
+.header-nav-btn--logout:hover {
+  color: #dc2626;
+  background: rgba(220, 38, 38, 0.1);
+}
+
+/* Responsive */
+@media (min-width: 768px) {
+  .header-nav-btn-label {
+    display: inline;
+  }
+}
+
+@media (max-width: 768px) {
+  .header-container {
+    padding: 0 16px;
+  }
+
+  .header-nav {
+    gap: 8px;
+  }
+
+  .header-nav-btn {
+    padding: 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .header-container {
+    padding: 0 12px;
+    height: 56px;
+  }
+
+  .header-nav-btn {
+    padding: 6px;
+  }
+
+  .logo-text {
+    font-size: 16px;
+  }
+}

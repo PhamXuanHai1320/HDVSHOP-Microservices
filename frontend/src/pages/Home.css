@@ -1,0 +1,130 @@
+/**
+ * Home.css - Stylesheet cho Home page
+ */
+
+.home-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px 0;
+}
+
+/* Section */
+.home-section {
+  width: 100%;
+}
+
+.section-header {
+  margin-bottom: 24px;
+}
+
+.section-title {
+  font-size: 28px;
+  font-weight: 700;
+  margin: 0 0 8px 0;
+  color: var(--text);
+  letter-spacing: -0.5px;
+}
+
+.section-subtitle {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 0;
+  font-weight: 400;
+}
+
+/* Footer Section */
+.home-footer-section {
+  margin-top: 32px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+}
+
+.footer-info {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 24px;
+  border: 1px solid var(--line);
+}
+
+.footer-info h3 {
+  margin: 0 0 16px 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.footer-info ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.footer-info li {
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .home-page {
+    padding: 16px 0;
+    gap: 16px;
+  }
+
+  .section-title {
+    font-size: 24px;
+  }
+
+  .section-header {
+    margin-bottom: 16px;
+  }
+
+  .footer-info {
+    padding: 16px;
+  }
+
+  .footer-info ul {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .home-page {
+    padding: 12px 0;
+    gap: 12px;
+  }
+
+  .section-title {
+    font-size: 20px;
+  }
+
+  .section-subtitle {
+    font-size: 13px;
+  }
+
+  .home-footer-section {
+    margin-top: 24px;
+    padding-top: 24px;
+  }
+
+  .footer-info {
+    padding: 12px;
+  }
+
+  .footer-info h3 {
+    font-size: 16px;
+    margin-bottom: 12px;
+  }
+
+  .footer-info li {
+    font-size: 13px;
+  }
+}
