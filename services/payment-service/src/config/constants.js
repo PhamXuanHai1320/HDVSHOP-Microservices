@@ -2,11 +2,11 @@ require("dotenv").config();
 
 module.exports = {
     PORT: Number(process.env.PORT || 5004),
-    DB_HOST: process.env.DB_HOST || "db",
-    DB_PORT: Number(process.env.DB_PORT || 5432),
-    DB_NAME: process.env.DB_NAME || "mydb",
-    DB_USER: process.env.DB_USER || "admin",
-    DB_PASSWORD: process.env.DB_PASSWORD || "changeme",
+    DB_HOST: process.env.PAYMENT_DB_HOST || "payment-db",
+    DB_PORT: Number(process.env.PAYMENT_DB_PORT || 5432),
+    DB_NAME: process.env.PAYMENT_DB_NAME || "paymentdb",
+    DB_USER: process.env.PAYMENT_DB_USER || "admin",
+    DB_PASSWORD: process.env.PAYMENT_DB_PASSWORD || "changeme",
 
     VNPAY_PAYMENT_URL:
         process.env.VNPAY_PAYMENT_URL || "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html",

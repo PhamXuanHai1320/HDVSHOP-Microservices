@@ -6,11 +6,11 @@ const getEnv = (key, fallback = undefined) => process.env[key] ?? fallback;
 
 module.exports = {
     PORT: getEnv("PORT", 5003),
-    DB_HOST: getEnv("DB_HOST", "localhost"),
-    DB_PORT: getEnv("DB_PORT", 5432),
-    DB_NAME: getEnv("DB_NAME", "mydb"),
-    DB_USER: getEnv("DB_USER", "admin"),
-    DB_PASSWORD: getEnv("DB_PASSWORD", "changeme"),
+    DB_HOST: getEnv("ORDER_DB_HOST", "order-db"),
+    DB_PORT: getEnv("ORDER_DB_PORT", 5432),
+    DB_NAME: getEnv("ORDER_DB_NAME", "orderdb"),
+    DB_USER: getEnv("ORDER_DB_USER", "admin"),
+    DB_PASSWORD: getEnv("ORDER_DB_PASSWORD", "changeme"),
     PRODUCT_SERVICE_URL: getEnv("PRODUCT_SERVICE_URL", "http://product-service:5002"),
     PAYMENT_SERVICE_URL: getEnv("PAYMENT_SERVICE_URL", "http://payment-service:5004"),
     ORDER_AUTO_CANCEL_MINUTES: Number(getEnv("ORDER_AUTO_CANCEL_MINUTES", 2)),
