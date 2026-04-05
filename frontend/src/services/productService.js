@@ -31,8 +31,7 @@ export const getAllProducts = async (signal) => {
     return data;
   } catch (error) {
     // Bỏ qua lỗi abort (khi unmount)
-    if (error.name === 'AbortError') {
-      console.log('⚠️ Request bị hủy');
+    if (error.name === 'AbortError' || error.name === 'CanceledError' || error.code === 'ERR_CANCELED') {
       return [];
     }
     
@@ -59,7 +58,7 @@ export const getProductById = async (id, signal) => {
     const data = response.data.data || response.data;
     return data;
   } catch (error) {
-    if (error.name === 'AbortError') {
+    if (error.name === 'AbortError' || error.name === 'CanceledError' || error.code === 'ERR_CANCELED') {
       return null;
     }
     

@@ -25,37 +25,43 @@ const Header = () => {
   };
 
   /**
+   * Xử lý click vào logo
+   * Điều hướng tới trang chủ
+   */
+  const handleHomeClick = () => {
+    navigate('/');
+  };
+
+  /**
    * Xử lý click vào Cart icon
-   * TODO: Điều hướng tới trang giỏ hàng
-   * Sẽ sử dụng: navigate('/cart')
-   * API endpoint: GET /api/cart (chưa triển khai)
+   * Điều hướng tới trang giỏ hàng
    */
   const handleCartClick = () => {
-    console.log('Navigate to cart page');
-    // navigate('/cart'); // Sẽ bật khi trang cart xong
-    alert('Trang giỏ hàng chưa được triển khai. Sẽ navigate tới: /cart');
+    navigate('/cart');
   };
 
   /**
    * Xử lý click vào Order icon
-   * TODO: Điều hướng tới trang đơn hàng
-   * Sẽ sử dụng: navigate('/orders')
-   * API endpoint: GET /api/orders (chưa triển khai)
+   * Điều hướng tới trang đơn hàng
    */
   const handleOrderClick = () => {
-    console.log('Navigate to order page');
-    // navigate('/orders'); // Sẽ bật khi trang order xong
-    alert('Trang đơn hàng chưa được triển khai. Sẽ navigate tới: /orders');
+    navigate('/orders');
   };
 
   return (
     <header className="header">
       <div className="header-container">
         {/* Logo / Brand */}
-        <div className="header-brand">
+        <button
+          type="button"
+          className="header-brand"
+          onClick={handleHomeClick}
+          title="Về trang chủ"
+          aria-label="Về trang chủ"
+        >
           <Home size={24} className="logo-icon" />
           <span className="logo-text">HDVSHOP</span>
-        </div>
+        </button>
 
         {/* Navigation Actions */}
         <nav className="header-nav">

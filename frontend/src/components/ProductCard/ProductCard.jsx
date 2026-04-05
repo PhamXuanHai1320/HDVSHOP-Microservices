@@ -1,5 +1,7 @@
 import { ShoppingCart } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { addToCart } from '../../services/cartService';
 import './ProductCard.css';
 
 /**
@@ -10,6 +12,7 @@ import './ProductCard.css';
  */
 const ProductCard = ({ product }) => {
   const { id, name, export_price, image_url, quantity } = product;
+  const [addingToCart, setAddingToCart] = useState(false);
 
   /**
    * Format giá tiền theo định dạng Việt
@@ -26,6 +29,24 @@ const ProductCard = ({ product }) => {
    * Kiểm tra sản phẩm còn hàng hay không
    */
   const isOutOfStock = !quantity || quantity <= 0;
+
+  /**
+   * Xử lý thêm vào giỏ
+   */
+  const handleAddToCart = async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    try {
+      setAddingToCart(true);
+      await addToCart(id, 1);
+      alert('✅ Đã thêm vào giỏ hàng!');
+    } catch (err) {
+      alert(`❌ Lỗi: ${err.message}`);
+    } finally {
+      setAddingToCart(false);
+    }
+  };
 
   return (
     <article className="product-card">
@@ -73,12 +94,13 @@ const ProductCard = ({ product }) => {
         <button
           type="button"
           className={`product-card-btn ${isOutOfStock ? 'product-card-btn--disabled' : ''}`}
-          disabled={isOutOfStock}
+          disabled={isOutOfStock || addingToCart}
           title={isOutOfStock ? 'Sản phẩm hết hàng' : 'Thêm vào giỏ hàng'}
           aria-label={`Thêm ${name} vào giỏ hàng`}
+          onClick={handleAddToCart}
         >
           <ShoppingCart size={18} />
-          <span>Thêm vào giỏ</span>
+          <span>{addingToCart ? 'Đang thêm...' : 'Thêm vào giỏ'}</span>
         </button>
       </div>
     </article>

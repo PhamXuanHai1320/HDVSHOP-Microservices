@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getProductById } from '../services/productService';
+import { addToCart } from '../services/cartService';
 import './ProductDetail.css';
 
 /**
@@ -21,6 +22,7 @@ const ProductDetail = () => {
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [addingToCart, setAddingToCart] = useState(false);
   const abortControllerRef = useRef(null);
 
   /**
@@ -67,6 +69,21 @@ const ProductDetail = () => {
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     }).format(price);
+  };
+
+  /**
+   * Xử lý thêm vào giỏ
+   */
+  const handleAddToCart = async () => {
+    try {
+      setAddingToCart(true);
+      await addToCart(product.id, 1);
+      alert('✅ Đã thêm vào giỏ hàng!');
+    } catch (err) {
+      alert(`❌ Lỗi: ${err.message}`);
+    } finally {
+      setAddingToCart(false);
+    }
   };
 
   // Khi đang tải
@@ -151,9 +168,10 @@ const ProductDetail = () => {
             <div className="detail-actions">
               <button 
                 className={`btn-add-cart ${product.quantity === 0 ? 'disabled' : ''}`}
-                disabled={product.quantity === 0}
+                disabled={product.quantity === 0 || addingToCart}
+                onClick={handleAddToCart}
               >
-                🛒 Thêm vào giỏ
+                {addingToCart ? '⏳ Đang thêm...' : '🛒 Thêm vào giỏ'}
               </button>
             </div>
 
