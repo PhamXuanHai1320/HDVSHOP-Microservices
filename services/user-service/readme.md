@@ -36,18 +36,28 @@ The middleware does not enforce authorization by itself; it only standardizes re
 
 ## Environment Variables
 
-The service uses variables from `.env`:
+Inside Docker, this service receives DB connection settings from `docker-compose.yml` via `USER_DB_*` variables in `.env`.
+
+The service runtime variables are:
 
 - `PORT` (defaults to `5001`; mapped from `USER_SERVICE_PORT` in compose)
-- `DB_HOST`
-- `DB_PORT`
-- `DB_NAME`
-- `DB_USER`
-- `DB_PASSWORD`
+- `USER_DB_HOST`
+- `USER_DB_PORT`
+- `USER_DB_NAME`
+- `USER_DB_USER`
+- `USER_DB_PASSWORD`
 - `JWT_SECRET`
 - `JWT_EXPIRES_IN`
 - `FRONTEND_URL`
 - `SMTP_*` or `EMAIL_USER`/`EMAIL_PASSWORD` (optional)
+
+Current compose mapping:
+
+- `USER_DB_HOST=${USER_DB_HOST:-user-db}`
+- `USER_DB_PORT=5432`
+- `USER_DB_NAME=${USER_DB_NAME:-userdb}`
+- `USER_DB_USER=${USER_DB_USER:-admin}`
+- `USER_DB_PASSWORD=${USER_DB_PASSWORD:-changeme}`
 
 ## Local Development
 

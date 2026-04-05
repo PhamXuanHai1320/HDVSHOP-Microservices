@@ -15,9 +15,11 @@
 ## Endpoints
 
 ### Health
+
 - `GET /health` -> service health check
 
 ### Products
+
 - `GET /products` -> list all products
 - `GET /products/:id` -> get one product
 - `POST /products` -> create product
@@ -27,6 +29,7 @@
 ## Database Schema
 
 ### Products Table
+
 - `id` (SERIAL PRIMARY KEY)
 - `name` (VARCHAR 255, NOT NULL)
 - `description` (TEXT)
@@ -42,12 +45,14 @@
 - `created_at`, `updated_at` (TIMESTAMP)
 
 ### Brands Table (Reference only)
+
 - `id` (SERIAL PRIMARY KEY)
 - `name` (VARCHAR 255, NOT NULL)
 - `description` (TEXT)
 - `created_at` (TIMESTAMP)
 
 ### Categories Table (Reference only)
+
 - `id` (SERIAL PRIMARY KEY)
 - `name` (VARCHAR 255, NOT NULL)
 - `description` (TEXT)
@@ -66,14 +71,24 @@ The middleware does not enforce authorization by itself; it only standardizes re
 
 ## Environment Variables
 
-The service uses variables from `.env`:
+Inside Docker, this service receives DB connection settings from `docker-compose.yml` via `PRODUCT_DB_*` variables in `.env`.
+
+The service runtime variables are:
 
 - `PORT` (defaults to `5002`)
-- `DB_HOST`
-- `DB_PORT`
-- `DB_NAME`
-- `DB_USER`
-- `DB_PASSWORD`
+- `PRODUCT_DB_HOST`
+- `PRODUCT_DB_PORT`
+- `PRODUCT_DB_NAME`
+- `PRODUCT_DB_USER`
+- `PRODUCT_DB_PASSWORD`
+
+Current compose mapping:
+
+- `PRODUCT_DB_HOST=${PRODUCT_DB_HOST:-product-db}`
+- `PRODUCT_DB_PORT=5432`
+- `PRODUCT_DB_NAME=${PRODUCT_DB_NAME:-productdb}`
+- `PRODUCT_DB_USER=${PRODUCT_DB_USER:-admin}`
+- `PRODUCT_DB_PASSWORD=${PRODUCT_DB_PASSWORD:-changeme}`
 
 ## Local Development
 
@@ -97,7 +112,7 @@ The service uses PostgreSQL. Database schema is initialized via `init.sql`.
 To initialize manually:
 
 ```bash
-psql -U admin -d mydb -f services/product-service/init.sql
+psql -U admin -d productdb -f services/product-service/init.sql
 ```
 
 ## Docker
@@ -125,6 +140,7 @@ Specification file:
 ## Example Requests
 
 ### Create a Product
+
 ```bash
 curl -X POST http://localhost:5002/products \
   -H "Content-Type: application/json" \
@@ -143,11 +159,13 @@ curl -X POST http://localhost:5002/products \
 ```
 
 ### Get Product with Relations
+
 ```bash
 curl http://localhost:5002/products/1
 ```
 
 Response includes `category_name` and `brand_name` from joins:
+
 ```json
 {
   "id": 1,
@@ -166,11 +184,13 @@ Response includes `category_name` and `brand_name` from joins:
 ```
 
 ### List All Products
+
 ```bash
 curl http://localhost:5002/products
 ```
 
 ### Update a Product
+
 ```bash
 curl -X PUT http://localhost:5002/products/1 \
   -H "Content-Type: application/json" \
@@ -181,8 +201,7 @@ curl -X PUT http://localhost:5002/products/1 \
 ```
 
 ### Delete a Product
+
 ```bash
 curl -X DELETE http://localhost:5002/products/1
 ```
-
-

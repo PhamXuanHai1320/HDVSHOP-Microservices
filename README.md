@@ -8,11 +8,11 @@ This repository is a **starter template** for building a microservices-based sys
 
 ## 👥 Team Members
 
-| Name | Student ID | Role | Contribution |
-| ---- | ---------- | ---- | ------------ |
-| Nguyễn Văn Huy | B22DCCN392 | - | - |
-| Nguyễn Tuấn Hưng | B22DCCN416 | - | - |
-| Phạm Xuân Hải | B22DCCN272 | - | - |
+| Name             | Student ID | Role | Contribution |
+| ---------------- | ---------- | ---- | ------------ |
+| Nguyễn Văn Huy   | B22DCCN392 | -    | -            |
+| Nguyễn Tuấn Hưng | B22DCCN416 | -    | -            |
+| Phạm Xuân Hải    | B22DCCN272 | -    | -            |
 
 ---
 
@@ -119,13 +119,20 @@ graph LR
     U[User] --> FE[Frontend :3000]
     FE --> GW[API Gateway :8080]
     GW --> US[User Service :5001]
-    US --> DB[(User Database)]
+    GW --> PS[Product Service :5002]
+    US --> UDB[(User DB)]
+    PS --> PDB[(Product DB)]
 ```
 
 - **Frontend** → User interface, communicates only with the Gateway
 - **Gateway** → Routes requests to appropriate backend services
 - **Services** → Independent microservices, each with their own database
 - **Communication** → REST APIs over Docker Compose network
+
+Database isolation in Docker Compose:
+
+- `user-service` → `user-db` (`USER_DB_*` variables)
+- `product-service` → `product-db` (`PRODUCT_DB_*` variables)
 
 > 📖 Full architecture documentation: [`docs/architecture.md`](docs/architecture.md)
 

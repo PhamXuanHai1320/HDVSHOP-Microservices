@@ -35,8 +35,14 @@ services:
       - "${USER_SERVICE_PORT:-5001}:5001"
     env_file:
       - .env
+    environment:
+      - USER_DB_HOST=${USER_DB_HOST:-user-db}
+      - USER_DB_PORT=5432
+      - USER_DB_NAME=${USER_DB_NAME:-userdb}
+      - USER_DB_USER=${USER_DB_USER:-admin}
+      - USER_DB_PASSWORD=${USER_DB_PASSWORD:-changeme}
     depends_on:
-      - db
+      - user-db
     networks:
       - app-network
 
@@ -47,24 +53,44 @@ services:
       - "${PRODUCT_SERVICE_PORT:-5002}:5002"
     env_file:
       - .env
+    environment:
+      - PRODUCT_DB_HOST=${PRODUCT_DB_HOST:-product-db}
+      - PRODUCT_DB_PORT=5432
+      - PRODUCT_DB_NAME=${PRODUCT_DB_NAME:-productdb}
+      - PRODUCT_DB_USER=${PRODUCT_DB_USER:-admin}
+      - PRODUCT_DB_PASSWORD=${PRODUCT_DB_PASSWORD:-changeme}
     depends_on:
-      - db
+      - product-db
     networks:
       - app-network
 
-  # ─── Shared Infrastructure (uncomment as needed) ─
-  db:
+  # ─── User Database ───────────────────────────────
+  user-db:
     image: postgres:16-alpine
     ports:
-      - "${DB_PORT:-5432}:5432"
+      - "${USER_DB_PORT:-5433}:5432"
     environment:
-      POSTGRES_DB: ${DB_NAME:-mydb}
-      POSTGRES_USER: ${DB_USER:-admin}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
+      POSTGRES_DB: ${USER_DB_NAME:-userdb}
+      POSTGRES_USER: ${USER_DB_USER:-admin}
+      POSTGRES_PASSWORD: ${USER_DB_PASSWORD:-changeme}
     volumes:
-      - db-data:/var/lib/postgresql/data
+      - user-db-data:/var/lib/postgresql/data
       - ./services/user-service/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
-      - ./services/product-service/init.sql:/docker-entrypoint-initdb.d/02-init.sql:ro
+    networks:
+      - app-network
+
+  # ─── Product Database ────────────────────────────
+  product-db:
+    image: postgres:16-alpine
+    ports:
+      - "${PRODUCT_DB_PORT:-5434}:5432"
+    environment:
+      POSTGRES_DB: ${PRODUCT_DB_NAME:-productdb}
+      POSTGRES_USER: ${PRODUCT_DB_USER:-admin}
+      POSTGRES_PASSWORD: ${PRODUCT_DB_PASSWORD:-changeme}
+    volumes:
+      - product-db-data:/var/lib/postgresql/data
+      - ./services/product-service/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     networks:
       - app-network
 
@@ -89,4 +115,5 @@ networks:
 
 # volumes:
 volumes:
-  db-data:
+  user-db-data:
+  product-db-data:
