@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
-import { getOrders, cancelOrder, retryPaymentByOrder } from '../services/orderService';
+import { getOrders, cancelOrder, retryPaymentByOrder, getAddressById, getMyAddresses } from '../services/orderService';
 import './OrderList.css';
 
 const OrderList = () => {
@@ -10,6 +10,17 @@ const OrderList = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [actingOrderId, setActingOrderId] = useState(null);
+  const [shippingAddressMap, setShippingAddressMap] = useState({});
+
+  const formatShippingAddress = (addressObj) => {
+    if (!addressObj) return '';
+    const name = addressObj.name ? String(addressObj.name).trim() : '';
+    const phone = addressObj.phone ? String(addressObj.phone).trim() : '';
+    const address = addressObj.address ? String(addressObj.address).trim() : '';
+
+    const prefix = [name, phone].filter(Boolean).join(' • ');
+    return [prefix, address].filter(Boolean).join(' — ');
+  };
 
   /**
    * Lấy danh sách đơn hàng
@@ -24,9 +35,39 @@ const OrderList = () => {
         return status === 'PENDING' || status === 'PAID';
       });
       setOrders(filteredOrders);
+
+      const uniqueAddressIds = [...new Set(
+        filteredOrders
+          .map((order) => Number(order?.shipping_address_id))
+          .filter((id) => Number.isInteger(id) && id > 0)
+      )];
+
+      if (uniqueAddressIds.length > 0) {
+        const myAddresses = await getMyAddresses();
+        const addressByIdFromList = new Map(
+          myAddresses.map((addressObj) => [Number(addressObj?.id), formatShippingAddress(addressObj)])
+        );
+
+        const addressEntries = await Promise.all(
+          uniqueAddressIds.map(async (addressId) => {
+            const fromList = addressByIdFromList.get(addressId);
+            if (fromList) {
+              return [addressId, fromList];
+            }
+
+            const addressObj = await getAddressById(addressId);
+            return [addressId, formatShippingAddress(addressObj)];
+          })
+        );
+
+        setShippingAddressMap(Object.fromEntries(addressEntries.filter(([, value]) => Boolean(value))));
+      } else {
+        setShippingAddressMap({});
+      }
     } catch (err) {
       setError(err.message);
       setOrders([]);
+      setShippingAddressMap({});
     } finally {
       setLoading(false);
     }
@@ -166,7 +207,7 @@ const OrderList = () => {
                     <div className="info-item">
                       <span className="label">Địa chỉ giao:</span>
                       <span className="value">
-                        Địa chỉ #{order.shipping_address_id}
+                        {formatShippingAddress(order.shipping_address) || shippingAddressMap[order.shipping_address_id] || `Địa chỉ #${order.shipping_address_id}`}
                       </span>
                     </div>
                   </div>

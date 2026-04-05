@@ -11,6 +11,7 @@ module.exports = {
     DB_NAME: getEnv("ORDER_DB_NAME", "orderdb"),
     DB_USER: getEnv("ORDER_DB_USER", "admin"),
     DB_PASSWORD: getEnv("ORDER_DB_PASSWORD", "changeme"),
+    USER_SERVICE_URL: getEnv("USER_SERVICE_URL", "http://user-service:5001"),
     PRODUCT_SERVICE_URL: getEnv("PRODUCT_SERVICE_URL", "http://product-service:5002"),
     PAYMENT_SERVICE_URL: getEnv("PAYMENT_SERVICE_URL", "http://payment-service:5004"),
     ORDER_AUTO_CANCEL_MINUTES: Number(getEnv("ORDER_AUTO_CANCEL_MINUTES", 2)),

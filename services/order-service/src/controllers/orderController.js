@@ -1,6 +1,6 @@
 const axios = require("axios");
 const pool = require("../config/database");
-const { PRODUCT_SERVICE_URL, PAYMENT_SERVICE_URL, ORDER_INTERNAL_SECRET } = require("../config/env");
+const { USER_SERVICE_URL, PRODUCT_SERVICE_URL, PAYMENT_SERVICE_URL, ORDER_INTERNAL_SECRET } = require("../config/env");
 const { handleError } = require("../middleware/errorHandler");
 const {
     toPositiveInt,
@@ -18,6 +18,38 @@ const {
 const paymentAuthHeaders = (authorization) => ({
     Authorization: authorization,
 });
+
+const userContextHeaders = (userId, role = "user") => ({
+    "x-user-id": String(userId),
+    "x-user-role": String(role),
+});
+
+const getUserAddressesFromUserService = async (userId) => {
+    if (!userId) {
+        return [];
+    }
+
+    const response = await axios.get(`${USER_SERVICE_URL}/api/users/addresses`, {
+        headers: userContextHeaders(userId),
+        timeout: 10000,
+    });
+
+    const payload = response.data?.data || response.data;
+    return Array.isArray(payload) ? payload : [];
+};
+
+const getUserAddressByIdFromUserService = async ({ userId, addressId }) => {
+    if (!userId || !addressId) {
+        return null;
+    }
+
+    const response = await axios.get(`${USER_SERVICE_URL}/api/users/addresses/${addressId}`, {
+        headers: userContextHeaders(userId),
+        timeout: 10000,
+    });
+
+    return response.data?.data || response.data || null;
+};
 
 const getPaymentsByOrderFromPaymentService = async ({ orderId, authorization }) => {
     const paymentResponse = await axios.get(`${PAYMENT_SERVICE_URL}/api/payments/order/${orderId}`, {
@@ -218,9 +250,22 @@ const getOrders = async (req, res) => {
             [req.user.id]
         );
 
+        let addressMap = new Map();
+        try {
+            const addresses = await getUserAddressesFromUserService(req.user.id);
+            addressMap = new Map(addresses.map((address) => [Number(address.id), address]));
+        } catch (addressError) {
+            console.error("Fetch addresses for order list failed:", addressError.message);
+        }
+
+        const enrichedOrders = result.rows.map((order) => ({
+            ...order,
+            shipping_address: addressMap.get(Number(order.shipping_address_id)) || null,
+        }));
+
         res.json({
             success: true,
-            data: result.rows,
+            data: enrichedOrders,
         });
     } catch (error) {
         handleError(error, res);
@@ -254,6 +299,16 @@ const getOrderById = async (req, res) => {
 
         const itemsResult = await pool.query("SELECT * FROM order_items WHERE order_id = $1 ORDER BY id ASC", [orderId]);
 
+        let shippingAddress = null;
+        try {
+            shippingAddress = await getUserAddressByIdFromUserService({
+                userId: orderResult.rows[0].user_id,
+                addressId: orderResult.rows[0].shipping_address_id,
+            });
+        } catch (addressError) {
+            console.error("Fetch shipping address for order detail failed:", addressError.message);
+        }
+
         let payments = [];
         try {
             payments = await getPaymentsByOrderFromPaymentService({
@@ -269,6 +324,7 @@ const getOrderById = async (req, res) => {
             success: true,
             data: {
                 ...orderResult.rows[0],
+                shipping_address: shippingAddress,
                 items: itemsResult.rows,
                 payments,
             },

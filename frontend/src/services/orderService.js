@@ -41,6 +41,43 @@ export const getOrderById = async (orderId) => {
 };
 
 /**
+ * Lấy thông tin địa chỉ giao hàng theo ID
+ * GET /api/users/addresses/{id}
+ *
+ * @param {number} addressId - Shipping Address ID
+ * @returns {Promise<Object|null>} Address object hoặc null
+ */
+export const getAddressById = async (addressId) => {
+  if (!addressId) return null;
+
+  try {
+    const response = await api.get(`/api/users/addresses/${addressId}`);
+    return response.data?.data || response.data || null;
+  } catch (error) {
+    // Không throw để UI vẫn hiển thị fallback "Địa chỉ #id" khi không tải được địa chỉ.
+    console.warn('⚠️ Không thể lấy địa chỉ theo ID:', addressId, error?.message || error);
+    return null;
+  }
+};
+
+/**
+ * Lấy toàn bộ địa chỉ của user hiện tại
+ * GET /api/users/addresses
+ *
+ * @returns {Promise<Array>} Danh sách địa chỉ
+ */
+export const getMyAddresses = async () => {
+  try {
+    const response = await api.get('/api/users/addresses');
+    const payload = response.data?.data || response.data;
+    return Array.isArray(payload) ? payload : [];
+  } catch (error) {
+    console.warn('⚠️ Không thể lấy danh sách địa chỉ:', error?.message || error);
+    return [];
+  }
+};
+
+/**
  * Tạo đơn hàng (Checkout)
  * POST /api/orders/checkout
  * 
@@ -97,6 +134,8 @@ export const retryPaymentByOrder = async (orderId) => {
 export default {
   getOrders,
   getOrderById,
+  getAddressById,
+  getMyAddresses,
   checkout,
   cancelOrder,
   retryPaymentByOrder

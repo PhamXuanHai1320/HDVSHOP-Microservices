@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { getOrderById } from '../services/orderService';
+import { getOrderById, getAddressById, getMyAddresses } from '../services/orderService';
 import './OrderDetail.css';
 
 const OrderDetail = () => {
@@ -11,6 +11,17 @@ const OrderDetail = () => {
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [shippingAddressText, setShippingAddressText] = useState('');
+
+  const formatShippingAddress = (addressObj) => {
+    if (!addressObj) return '';
+    const name = addressObj.name ? String(addressObj.name).trim() : '';
+    const phone = addressObj.phone ? String(addressObj.phone).trim() : '';
+    const address = addressObj.address ? String(addressObj.address).trim() : '';
+
+    const prefix = [name, phone].filter(Boolean).join(' • ');
+    return [prefix, address].filter(Boolean).join(' — ');
+  };
 
   const fetchOrder = async () => {
     try {
@@ -18,9 +29,30 @@ const OrderDetail = () => {
       setError(null);
       const data = await getOrderById(id);
       setOrder(data || null);
+
+      const serverAddressText = formatShippingAddress(data?.shipping_address);
+      if (serverAddressText) {
+        setShippingAddressText(serverAddressText);
+        return;
+      }
+
+      const addressId = Number(data?.shipping_address_id);
+      if (Number.isInteger(addressId) && addressId > 0) {
+        let addressObj = await getAddressById(addressId);
+
+        if (!addressObj) {
+          const myAddresses = await getMyAddresses();
+          addressObj = myAddresses.find((item) => Number(item?.id) === addressId) || null;
+        }
+
+        setShippingAddressText(formatShippingAddress(addressObj));
+      } else {
+        setShippingAddressText('');
+      }
     } catch (err) {
       setError(err.message || 'Không thể tải chi tiết đơn hàng');
       setOrder(null);
+      setShippingAddressText('');
     } finally {
       setLoading(false);
     }
@@ -73,7 +105,7 @@ const OrderDetail = () => {
               <div><span>Trạng thái:</span><strong>{String(order.status || '').toUpperCase()}</strong></div>
               <div><span>Ngày tạo:</span><strong>{formatDate(order.created_at)}</strong></div>
               <div><span>Tổng tiền:</span><strong>{formatPrice(order.final_amount)}</strong></div>
-              <div><span>Địa chỉ giao:</span><strong>Địa chỉ #{order.shipping_address_id}</strong></div>
+              <div><span>Địa chỉ giao:</span><strong>{shippingAddressText || `Địa chỉ #${order.shipping_address_id}`}</strong></div>
             </div>
           </section>
 
