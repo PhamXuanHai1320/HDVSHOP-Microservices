@@ -2,101 +2,132 @@
 
 ## Overview
 
-`product-service` manages product catalog with brands and categories using REST API. It provides CRUD operations for products with database relationships to brands and categories tables.
+This service is responsible for product catalog domain features.
+
+- Business domain: product catalog management, inventory management, and product information.
+- Owned data: products, brands, and categories in PostgreSQL.
+- Exposed operations: health check, product CRUD operations, and inventory management (hold, lock, release) endpoints used by the order flow.
 
 ## Tech Stack
 
-- Node.js 20
-- Express 4
-- PostgreSQL (via `pg`)
-- Zod validation
-- Jest + Supertest tests
+| Component     | Choice                                  |
+| ------------- | --------------------------------------- |
+| Language      | Node.js 20                              |
+| Framework     | Express 4                               |
+| Database      | PostgreSQL                              |
+| Key Libraries | pg, Zod validation                      |
+| Testing       | Jest, Supertest                         |
 
-## Endpoints
+## Getting Started
 
-### Health
+### Prerequisites
 
-- `GET /health` -> service health check
+- Docker Desktop
+- Git
+- Node.js 20 (only required for standalone local run)
 
-### Products
-
-- `GET /products` -> list all products
-- `GET /products/:id` -> get one product
-- `POST /products` -> create product
-- `PUT /products/:id` -> update product
-- `DELETE /products/:id` -> delete product
-
-## Database Schema
-
-### Products Table
-
-- `id` (SERIAL PRIMARY KEY)
-- `name` (VARCHAR 255, NOT NULL)
-- `description` (TEXT)
-- `import_price` (DECIMAL 10,2, NOT NULL)
-- `export_price` (DECIMAL 10,2, NOT NULL)
-- `quantity` (INTEGER, DEFAULT 0)
-- `color` (VARCHAR 100)
-- `category_id` (FK to categories)
-- `brand_id` (FK to brands)
-- `image_url` (VARCHAR 255)
-- `series` (VARCHAR 255)
-- `weight` (VARCHAR 255)
-- `created_at`, `updated_at` (TIMESTAMP)
-
-### Brands Table (Reference only)
-
-- `id` (SERIAL PRIMARY KEY)
-- `name` (VARCHAR 255, NOT NULL)
-- `description` (TEXT)
-- `created_at` (TIMESTAMP)
-
-### Categories Table (Reference only)
-
-- `id` (SERIAL PRIMARY KEY)
-- `name` (VARCHAR 255, NOT NULL)
-- `description` (TEXT)
-- `created_at` (TIMESTAMP)
-
-**Note:** Brands and Categories are pre-defined in the database. Products reference them using `brand_id` and `category_id` foreign keys. To manage brands and categories, use a separate admin service or database client.
-
-## Authentication Context
-
-This service reads the following headers and attaches them to `req.user` in middleware:
-
-- `x-product-id`
-- `x-product-role`
-
-The middleware does not enforce authorization by itself; it only standardizes request context.
-
-## Environment Variables
-
-Inside Docker, this service receives DB connection settings from `docker-compose.yml` via `PRODUCT_DB_*` variables in `.env`.
-
-The service runtime variables are:
-
-- `PORT` (defaults to `5002`)
-- `PRODUCT_DB_HOST`
-- `PRODUCT_DB_PORT`
-- `PRODUCT_DB_NAME`
-- `PRODUCT_DB_USER`
-- `PRODUCT_DB_PASSWORD`
-
-Current compose mapping:
-
-- `PRODUCT_DB_HOST=${PRODUCT_DB_HOST:-product-db}`
-- `PRODUCT_DB_PORT=5432`
-- `PRODUCT_DB_NAME=${PRODUCT_DB_NAME:-productdb}`
-- `PRODUCT_DB_USER=${PRODUCT_DB_USER:-admin}`
-- `PRODUCT_DB_PASSWORD=${PRODUCT_DB_PASSWORD:-changeme}`
-
-## Local Development
+### Quick Start
 
 ```bash
+# From project root
+docker compose up --build product-service
+```
+
+Verify the service is running:
+
+```bash
+curl http://localhost:5002/health
+```
+
+Expected response:
+
+```json
+{ "status": "ok" }
+```
+
+### Local Development
+
+```bash
+# Run standalone (without Docker)
 cd services/product-service
 npm install
 npm run dev
 ```
+
+### Run Tests
+
+```bash
+cd services/product-service
+npm test
+```
+
+## API Endpoints
+
+| Method | Endpoint                  | Description                      |
+| ------ | ------------------------- | -------------------------------- |
+| GET    | /health                   | Health check                     |
+| GET    | /products                 | List all products                |
+| POST   | /products                 | Create product                   |
+| GET    | /products/{id}            | Get product by id                |
+| PUT    | /products/{id}            | Update product                   |
+| DELETE | /products/{id}            | Delete product                   |
+| POST   | /inventory/hold           | Hold products for order          |
+| POST   | /inventory/lock           | Lock products after payment      |
+| POST   | /inventory/release        | Release locked products          |
+
+Full API specification: [docs/api-specs/product-service.yaml](../../docs/api-specs/product-service.yaml)
+
+## Authentication Context
+
+This service reads gateway-forwarded headers and stores them in request context middleware:
+
+- `x-product-id`
+- `x-product-role`
+
+These headers are used to identify the current user. Authorization is enforced separately by route middleware.
+
+## Environment Variables
+
+| Variable           | Description                 | Default    |
+| ------------------ | --------------------------- | ---------- |
+| PORT               | Service port                | 5002       |
+| PRODUCT_DB_HOST    | Database hostname           | product-db |
+| PRODUCT_DB_PORT    | Database port               | 5432       |
+| PRODUCT_DB_NAME    | Database name               | productdb  |
+| PRODUCT_DB_USER    | Database username           | admin      |
+| PRODUCT_DB_PASSWORD| Database password           | changeme   |
+
+## Docker
+
+```bash
+# From the repository root
+docker compose up --build product-service
+```
+
+The service listens on port `5002` and is reachable by other services via `http://product-service:5002` on the Compose network.
+
+## Gateway Access
+
+Expose this service through the gateway route:
+
+- External path: `/api/products/*`
+- Internal target: `http://product-service:5002/*`
+
+## Database
+
+The service uses PostgreSQL. Schema and seed setup are initialized from [init.sql](init.sql).
+
+To initialize the database manually:
+
+```bash
+psql -U admin -d productdb -f services/product-service/init.sql
+```
+
+## OpenAPI
+
+Specification file:
+
+- [docs/api-specs/product-service.yaml](../../docs/api-specs/product-service.yaml)
 
 ## Run Tests
 
@@ -129,81 +160,10 @@ Inside Docker, the service listens on port `5002`.
 Expose this service via gateway routes:
 
 - external: `/api/products/*`
-- internal target: `http://product-service:5002/products/*`
-- external: `/api/inventory/*`
-- internal target: `http://product-service:5002/inventory/*` (as currently configured in gateway)
+- internal target: `http://product-service:5002/*`
 
 ## OpenAPI
 
 Specification file:
 
 - `docs/api-specs/product-service.yaml`
-
-## Example Requests
-
-### Create a Product
-
-```bash
-curl -X POST http://localhost:5002/products \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "MacBook Pro",
-    "description": "Laptop",
-    "import_price": 700,
-    "export_price": 999.99,
-    "quantity": 50,
-    "color": "Space Gray",
-    "category_id": 1,
-    "brand_id": 1,
-    "series": "2024",
-    "weight": "1.5kg"
-  }'
-```
-
-### Get Product with Relations
-
-```bash
-curl http://localhost:5002/products/1
-```
-
-Response includes `category_name` and `brand_name` from joins:
-
-```json
-{
-  "id": 1,
-  "name": "MacBook Pro",
-  "category_id": 1,
-  "category_name": "Electronics",
-  "brand_id": 1,
-  "brand_name": "Apple",
-  "import_price": 700,
-  "export_price": 999.99,
-  "quantity": 50,
-  "color": "Space Gray",
-  "series": "2024",
-  "weight": "1.5kg"
-}
-```
-
-### List All Products
-
-```bash
-curl http://localhost:5002/products
-```
-
-### Update a Product
-
-```bash
-curl -X PUT http://localhost:5002/products/1 \
-  -H "Content-Type: application/json" \
-  -d '{
-    "quantity": 45,
-    "export_price": 1099.99
-  }'
-```
-
-### Delete a Product
-
-```bash
-curl -X DELETE http://localhost:5002/products/1
-```
