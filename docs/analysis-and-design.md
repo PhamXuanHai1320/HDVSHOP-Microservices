@@ -18,7 +18,7 @@
 Describe or diagram the high-level Business Process to be automated.
 
 - **Domain**: E-commerce (badminton/sports shop)
-- **Business Process**: User account, authentication, profile, shipping address, and product browsing
+- **Business Process**: User account/authentication, product browsing, cart/order lifecycle, payment processing, and notification logging
 - **Actors**: Guest, Authenticated User, Admin
 - **Scope**: Frontend -> Gateway -> User/Product/Order/Payment services, plus internal Notification service integration, each with separate databases
 
@@ -61,16 +61,23 @@ Non-functional requirements serve as input for identifying Utility Service and M
 
 Decompose the process from 1.1 into granular actions. Mark actions unsuitable for service encapsulation.
 
-| #   | Action                              | Actor              | Description                                 | Suitable? |
-| --- | ----------------------------------- | ------------------ | ------------------------------------------- | --------- |
-| 1   | Register account                    | Guest              | Submit name/email/password                  | ✅        |
-| 2   | Login                               | Guest              | Validate credentials and issue JWT          | ✅        |
-| 3   | View own profile                    | Authenticated User | Read current user profile                   | ✅        |
-| 4   | Add shipping address                | Authenticated User | Create delivery address                     | ✅        |
-| 5   | List shipping addresses             | Authenticated User | Read owned addresses                        | ✅        |
-| 6   | View one shipping address           | Authenticated User | Read address by id (owned only)             | ✅        |
-| 7   | View all users                      | Admin              | Read user list for administration           | ✅        |
-| 8   | Approve suspicious account manually | Admin              | Human decision workflow outside current app | ❌        |
+| #   | Action                              | Actor              | Description                                              | Suitable? |
+| --- | ----------------------------------- | ------------------ | -------------------------------------------------------- | --------- |
+| 1   | Register account                    | Guest              | Submit name/email/password                               | ✅        |
+| 2   | Login                               | Guest              | Validate credentials and issue JWT                       | ✅        |
+| 3   | View own profile                    | Authenticated User | Read current user profile                                | ✅        |
+| 4   | Add shipping address                | Authenticated User | Create delivery address                                  | ✅        |
+| 5   | List shipping addresses             | Authenticated User | Read owned addresses                                     | ✅        |
+| 6   | View one shipping address           | Authenticated User | Read address by id (owned only)                          | ✅        |
+| 7   | Browse products                     | Authenticated User | Query product list/details                               | ✅        |
+| 8   | Manage cart                         | Authenticated User | Add/update/remove cart items                             | ✅        |
+| 9   | Checkout order                      | Authenticated User | Create order from cart with shipping/payment method      | ✅        |
+| 10  | View/cancel own orders              | Authenticated User | Read order history/detail and cancel pending orders      | ✅        |
+| 11  | Create/confirm payment              | Authenticated User | Create QR/CASH payment and confirm payment               | ✅        |
+| 12  | Process payment callback            | Payment Provider   | VNPay return/IPN updates payment status                  | ✅        |
+| 13  | Log/send payment success notification | Internal Service | Record email logs and send payment success email         | ✅        |
+| 14  | View all users                      | Admin              | Read user list for administration                        | ✅        |
+| 15  | Approve suspicious account manually | Admin              | Human decision workflow outside current app              | ❌        |
 
 > Actions marked ❌: manual-only, require human judgment, or cannot be encapsulated as a service.
 
@@ -78,12 +85,16 @@ Decompose the process from 1.1 into granular actions. Mark actions unsuitable fo
 
 Identify business entities and group reusable (agnostic) actions into Entity Service Candidates.
 
-| Entity          | Service Candidate | Agnostic Actions                                |
-| --------------- | ----------------- | ----------------------------------------------- |
-| User            | User Service      | register, login, get profile, list users        |
-| ShippingAddress | User Service      | add address, list addresses, get address by id  |
-| Product         | Product Service   | list products, get product detail, CRUD product |
-| Inventory       | Product Service   | check/update stock                              |
+| Entity          | Service Candidate   | Agnostic Actions                                             |
+| --------------- | ------------------- | ------------------------------------------------------------ |
+| User            | User Service        | register, login, get profile, list users                    |
+| ShippingAddress | User Service        | add address, list addresses, get address by id              |
+| Product         | Product Service     | list products, get product detail, CRUD product             |
+| Inventory       | Product Service     | hold/lock/release stock                                     |
+| Cart            | Order Service       | get cart, add/update/remove/clear cart items                |
+| Order           | Order Service       | checkout, list orders, get order detail, cancel order       |
+| Payment         | Payment Service     | create QR/CASH payment, retry, confirm, cancel, callbacks   |
+| NotificationLog | Notification Service| create/list/update/delete email log, pending metrics         |
 
 ### 2.4 Task Service Candidate
 
@@ -92,7 +103,8 @@ Group process-specific (non-agnostic) actions into a Task Service Candidate.
 | Non-agnostic Action                                                            | Task Service Candidate |
 | ------------------------------------------------------------------------------ | ---------------------- |
 | Authenticate and attach identity headers to downstream requests                | API Gateway            |
-| Route `/api/users/*`, `/api/products/*`, `/api/inventory/*` to proper services | API Gateway            |
+| Route `/api/users/*`, `/api/products/*`, `/api/inventory/*`, `/api/orders/*`, `/api/carts/*`, and `/api/payments/*` to proper services | API Gateway |
+| Coordinate order-created/order-cancelled/payment-success internal events       | Order/Payment/Notification services |
 
 ### 2.5 Identify Resources
 
@@ -221,6 +233,38 @@ Service Contract specification for each service. Full OpenAPI specs:
 | `/products/{id}` | PUT    | `application/json` | `200`, `400`, `404` |
 | `/products/{id}` | DELETE | `application/json` | `200`, `404`        |
 
+**Order Service:**
+
+| Endpoint                                | Method | Media Type         | Response Codes                    |
+| --------------------------------------- | ------ | ------------------ | --------------------------------- |
+| `/api/orders/checkout`                  | POST   | `application/json` | `201`, `400`, `401`, `403`, `409` |
+| `/api/orders`                           | GET    | `application/json` | `200`, `401`                      |
+| `/api/orders/{id}`                      | GET    | `application/json` | `200`, `400`, `401`, `403`, `404` |
+| `/api/orders/{id}/cancel`               | POST   | `application/json` | `200`, `400`, `401`, `403`, `404`, `409` |
+| `/api/carts/*`                          | GET/POST/PATCH/DELETE | `application/json` | `200`, `201`, `400`, `401`, `403`, `404` |
+| `/api/internal/orders/{id}/payment-status` | PATCH | `application/json` | `200`, `400`, `401`, `404`, `409` |
+
+**Payment Service:**
+
+| Endpoint                                | Method | Media Type         | Response Codes                    |
+| --------------------------------------- | ------ | ------------------ | --------------------------------- |
+| `/api/payments`                         | GET    | `application/json` | `200`, `401`                      |
+| `/api/payments/{id}`                    | GET    | `application/json` | `200`, `401`, `404`               |
+| `/api/payments/vnpay`                   | POST   | `application/json` | `201`, `400`, `401`, `403`        |
+| `/api/payments/cash`                    | POST   | `application/json` | `201`, `400`, `401`, `403`        |
+| `/api/payments/vnpay-return`            | GET    | query params       | `302`                             |
+| `/api/payments/vnpay-ipn`               | GET    | query params       | `200`, `400`, `401`, `404`, `500` |
+| `/api/events/order-created`             | POST   | `application/json` | `201`, `400`, `401`               |
+| `/api/events/order-cancelled`           | POST   | `application/json` | `200`, `400`, `401`               |
+
+**Notification Service:**
+
+| Endpoint                                | Method | Media Type         | Response Codes                    |
+| --------------------------------------- | ------ | ------------------ | --------------------------------- |
+| `/api/notifications`                    | GET/POST | `application/json` | `200`, `201`, `400`, `500`        |
+| `/api/notifications/{id}`               | GET/PATCH/DELETE | `application/json` | `200`, `204`, `400`, `404`, `500` |
+| `/api/notifications/events/payment-success` | POST | `application/json` | `201`, `400`, `500`               |
+
 ### 3.2 Service Logic Design
 
 Internal processing flow for each service.
@@ -243,4 +287,16 @@ flowchart TD
     B -->|Valid| C[(Product DB query or update)]
     B -->|Invalid| D[Return 4xx Error]
     C --> E[Return JSON response]
+```
+
+**Order/Payment/Notification (Cross-service flow):**
+
+```mermaid
+flowchart TD
+    A[Checkout request] --> B[Order Service creates order]
+    B --> C[Payment Service creates payment]
+    C --> D{Payment success?}
+    D -->|Yes| E[Payment Service updates order status]
+    E --> F[Notification Service logs/sends email]
+    D -->|No| G[Order remains pending or cancelled]
 ```

@@ -40,7 +40,7 @@ docker compose up gateway --build
 ## Configuration
 
 The gateway uses Docker Compose networking. Services are accessible by their
-service names defined in `docker-compose.yml` (e.g., `user-service`, `product-service`).
+service names defined in `docker-compose.yml` (e.g., `user-service`, `product-service`, `order-service`, `payment-service`, `notification-service`).
 
 Main environment variables:
 

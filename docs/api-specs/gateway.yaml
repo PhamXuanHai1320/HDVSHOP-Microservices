@@ -2,7 +2,8 @@ openapi: 3.0.3
 info:
   title: API Gateway
   description: |
-    Reverse proxy gateway routing to User, Product, Order, and Payment services.
+    Reverse proxy gateway routing to User, Product, Order, and Payment services,
+    with Notification service available for internal integration flows.
 
     Environment variables:
     - GATEWAY_PORT (default: 8080)
